@@ -253,7 +253,7 @@
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.5</div>
+  <div id="version">Version: 1.1.6</div>
 </footer>
   
 </main>
@@ -538,10 +538,7 @@ function hideBusy() { $('busy').hidden = true; }
 const fmtTime = iso => new Date(iso).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
 const fmtDay = iso => new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
 const fmtHM = m => Math.floor(m / 60) + (S.lang === 'my' ? 'j ' : 'h ') + String(m % 60).padStart(2, '0') + 'm';
-const fmtOtHours = m => {
-  const hrs = Math.round((m / 60) * 10) / 10;
-  return hrs + (S.lang === 'my' ? 'j' : 'h');
-};
+const fmtOtHours = m => Math.floor(m / 60) + (S.lang === 'my' ? 'j' : 'h');
 
 /* ===================== Language Switch (EN / MY) ===================== */
 function applyLanguage(lang) {
@@ -1001,38 +998,34 @@ function renderTimesheet() {
   days.forEach(dayStr => {
     const evs = byDay[dayStr] || [];
     if (!evs.length) return;
-    anyRow = true;
 
     const dayDate = new Date(dayStr + 'T00:00:00');
     const dayLabel = dayDate.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
 
-    const row = document.createElement('tr');
-    const tdDay = document.createElement('td');
-    tdDay.textContent = dayLabel;
-    row.appendChild(tdDay);
+    const cycles = splitCycles(evs);
+    cycles.forEach(cyc => {
+      anyRow = true;
+      const row = document.createElement('tr');
+      const tdDay = document.createElement('td');
+      tdDay.textContent = dayLabel;
+      row.appendChild(tdDay);
 
-    let inT = '', outBreak = '', inBreak = '', outT = '';
-    evs.forEach(p => {
-      const t = p.time.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
-      if (p.type === 'IN' && !inT) inT = t;
-      else if (p.type === 'BREAK_START') outBreak = t;
-      else if (p.type === 'BREAK_END') inBreak = t;
-      else if (p.type === 'OUT') outT = t;
+      const t = iso => new Date(iso).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+      const cells = [cyc.in, cyc.outBreak, cyc.inBreak, cyc.out].map(v => v ? t(v) : '');
+      cells.forEach(v => {
+        const td = document.createElement('td');
+        td.textContent = v;
+        row.appendChild(td);
+      });
+
+      const hours = cycleHours(cyc);
+      const tdH = document.createElement('td');
+      tdH.className = 'hrs';
+      tdH.textContent = hours ? fmtOtHours(hours) : '';
+      row.appendChild(tdH);
+
+      tbody.appendChild(row);
     });
-
-    [inT, outBreak, inBreak, outT].forEach(v => {
-      const td = document.createElement('td');
-      td.textContent = v;
-      row.appendChild(td);
-    });
-
-    const hours = calcDayHours(evs);
-    const tdH = document.createElement('td');
-    tdH.className = 'hrs';
-    tdH.textContent = hours ? fmtOtHours(hours) : '';
-    row.appendChild(tdH);
-
-    tbody.appendChild(row);
   });
 
   if (!anyRow) {
@@ -1049,15 +1042,37 @@ function renderTimesheet() {
   box.appendChild(table);
 }
 
-function calcDayHours(evs) {
-  let workMin = 0, cur = null, breakStart = null;
+function splitCycles(evs) {
+  const cycles = [];
+  let cur = null;
   evs.forEach(p => {
-    if (p.type === 'IN') { cur = p.time.getTime(); breakStart = null; }
-    else if (cur === null) return;
-    else if (p.type === 'BREAK_START') { if (breakStart === null) breakStart = p.time.getTime(); }
-    else if (p.type === 'BREAK_END') { if (breakStart !== null) { workMin -= (p.time.getTime() - breakStart) / 60000; breakStart = null; } }
-    else if (p.type === 'OUT') { workMin += (p.time.getTime() - cur) / 60000; cur = null; breakStart = null; }
+    if (p.type === 'IN') {
+      if (cur && cur.in) cycles.push(cur);
+      cur = { in: p.time.toISOString(), outBreak: null, inBreak: null, out: null };
+    } else if (!cur) {
+      return;
+    } else if (p.type === 'BREAK_START') {
+      if (!cur.outBreak) cur.outBreak = p.time.toISOString();
+    } else if (p.type === 'BREAK_END') {
+      cur.inBreak = p.time.toISOString();
+    } else if (p.type === 'OUT') {
+      cur.out = p.time.toISOString();
+      cycles.push(cur);
+      cur = null;
+    }
   });
+  if (cur && cur.in) cycles.push(cur);
+  return cycles;
+}
+
+function cycleHours(cyc) {
+  const parse = iso => new Date(iso).getTime();
+  let workMin = 0;
+  const inMs = parse(cyc.in);
+  if (!inMs) return 0;
+  if (cyc.out) workMin += (parse(cyc.out) - inMs) / 60000;
+  if (cyc.outBreak && cyc.inBreak) workMin -= (parse(cyc.inBreak) - parse(cyc.outBreak)) / 60000;
+  else if (cyc.outBreak && cyc.out) workMin -= (parse(cyc.out) - parse(cyc.outBreak)) / 60000;
   return Math.round(workMin);
 }
 
