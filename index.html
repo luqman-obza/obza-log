@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f5f9">
+<title>Obza Log</title>
+
+<!-- Favicons & Web App Metadata -->
+<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="Obza Log" />
+<link rel="manifest" href="/site.webmanifest" />
+
+<!-- Font Awesome 6 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+<script>
+  try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); }
+  catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+</script>
+<style>
+  :root{color-scheme:light;
+        --bg:#f1f5f9;--card:#ffffff;--line:#cbd5e1;--text:#0f172a;--muted:#475569;--field:#ffffff;
+        --blue-btn:#2563eb;--green-btn:#15803d;--red-btn:#dc2626;--amber-btn:#b45309;--orange-btn:#ea580c;
+        --green:#15803d;--red:#dc2626;--amber:#b45309;
+        --ok-bg:#dcfce7;--ok-fg:#14532d;--err-bg:#fee2e2;--err-fg:#7f1d1d;
+        --comp-bg:#e0e7ff;--comp-fg:#1e40af;--comp-border:#bfdbfe;
+        --shadow:0 8px 24px rgba(15,23,42,.18)}
+  :root[data-theme="dark"]{color-scheme:dark;
+        --bg:#0f172a;--card:#1e293b;--line:#334155;--text:#f1f5f9;--muted:#94a3b8;--field:#0b1220;
+        --green:#22c55e;--red:#f87171;--amber:#f59e0b;--orange-btn:#f97316;
+        --ok-bg:#14532d;--ok-fg:#dcfce7;--err-bg:#450a0a;--err-fg:#fee2e2;
+        --comp-bg:#1e3a8a;--comp-fg:#dbeafe;--comp-border:#1d4ed8;
+        --shadow:0 8px 24px rgba(0,0,0,.4)}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{width:100%;max-width:440px;padding:24px 16px 88px}
+  h1{font-size:26px;margin:8px 0 4px}
+  h2{font-size:18px;margin:0 0 8px}
+  p{color:var(--muted);line-height:1.5;margin:4px 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--blue-btn);outline-offset:2px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:15px 18px;font-weight:600;font-size:17px;
+         color:#fff;background:var(--blue-btn);width:100%;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+         transition:transform .08s,opacity .15s}
+  button:active:not(:disabled){transform:scale(.99)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-size:15px;padding:12px}
+
+  /* Orange Sign Out Buttons */
+  button.orange-btn{background:var(--orange-btn);color:#fff;font-weight:700}
+  button.orange-btn.sm{width:auto;padding:9px 14px;font-size:14px;border-radius:10px;flex-shrink:0}
+
+  .link{background:none;border:0;color:var(--muted);width:auto;padding:4px 0;font-size:14px;text-decoration:underline}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600}
+  .pill.in{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+  .pill.out{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--muted)}
+  .pill.break,.pill.ot{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+  .pill.warn-red{background:var(--err-bg);color:var(--red);border:1px solid var(--red)}
+
+  /* Competency pills */
+  .comp-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .comp-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;
+             background:var(--comp-bg);color:var(--comp-fg);border:1px solid var(--comp-border)}
+
+  .action-row{display:flex;flex-direction:column;gap:10px;margin:6px 0 12px}
+  .action-row.two{flex-direction:row;align-items:stretch}
+  .action-row.two>button{height:64px;font-size:17px;margin:0;flex:1}
+  #punchBtn{height:120px;margin:0}
+  #punchBtn.in{background:var(--green-btn)} #punchBtn.out{background:var(--red-btn)} #punchBtn.brk{background:var(--amber-btn)}
+  #breakBtn{background:var(--amber-btn);height:120px;margin:0}
+  button.geo-off{background:#9ca3af!important;opacity:.7;cursor:not-allowed}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted);margin-right:8px}
+  .dot.ok{background:var(--green)} .dot.bad{background:var(--red)} .dot.warn{background:var(--amber)}
+  .dot.ok,.dot.bad{animation:blink 1.2s ease-in-out infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+  .small{font-size:13px;color:var(--muted)}
+  ul{list-style:none;padding:0;margin:8px 0 0}
+  li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+  li:first-child{border-top:0}
+  .flag-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;
+            background:var(--err-bg);color:var(--red);border:1px solid var(--red);margin-left:6px}
+  .warn-banner{background:var(--err-bg);color:var(--err-fg);border:1px solid var(--red);border-radius:12px;
+               padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+  .check{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14px;line-height:1.45;margin:12px 0}
+  .check input{margin-top:3px;width:18px;height:18px}
+  .toast{position:fixed;left:12px;right:12px;top:12px;max-width:416px;margin:0 auto;padding:14px 16px;border-radius:12px;
+         font-size:15px;line-height:1.4;z-index:60;box-shadow:var(--shadow);white-space:pre-line;font-weight:500;display:flex;align-items:flex-start;gap:10px}
+  .toast.ok{background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--green)}
+  .toast.err{background:var(--err-bg);color:var(--err-fg);border:1px solid var(--red)}
+  .toast.info{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  #toastMsg{flex:1;white-space:pre-line}
+  .toast .tclose{background:transparent;border:0;color:inherit;width:22px;height:22px;min-width:22px;padding:0;font-size:16px;cursor:pointer;opacity:.7;flex-shrink:0;border-radius:6px;line-height:1}
+  .toast .tclose:hover{opacity:1}
+
+  /* Camera & Preview Overlay */
+  .overlay{position:fixed;inset:0;background:rgba(2,6,23,.94);color:#f1f5f9;z-index:40;display:flex;flex-direction:column;
+           align-items:center;justify-content:center;padding:16px;gap:14px;text-align:center}
+  .overlay button.ghost{color:#cbd5e1;border-color:#475569}
+  .camwrap{position:relative;width:100%;max-width:380px}
+  video{width:100%;border-radius:18px;background:#000;transform:scaleX(-1);display:block}
+  #previewImg{width:100%;border-radius:18px;background:#000;transform:scaleX(-1);display:block;border:2px solid #22c55e}
+  .oval{position:absolute;left:22%;right:22%;top:10%;bottom:10%;border:3px dashed rgba(255,255,255,.65);border-radius:50%;pointer-events:none}
+  .cam-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px}
+  #snapBtn,#confirmPhotoBtn{background:var(--green-btn);height:54px;font-size:17px}
+  #retakeBtn{background:var(--amber-btn);height:48px;font-size:16px}
+
+  .spin{width:38px;height:38px;border:4px solid #475569;border-top-color:#60a5fa;border-radius:50%;animation:s 0.9s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+
+  /* Floating bottom-right controls: Language Toggle (MY/EN) + Theme Switch */
+  .fab-group{position:fixed;right:16px;bottom:16px;display:flex;align-items:center;gap:10px;z-index:30}
+  .fab-btn{height:46px;padding:0;border-radius:99px;background:var(--card);color:var(--text);
+           border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;font-weight:700}
+  #langBtn{width:auto;padding:0 14px;gap:6px}
+  #themeBtn{width:46px;font-size:18px}
+
+  /* four-digit PIN field */
+  .nric{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;text-align:center;
+        color:var(--muted);margin:6px 0 2px;letter-spacing:.5px}
+  .nric b{color:var(--text);background:color-mix(in srgb,var(--blue-btn) 18%,transparent);border-radius:6px;padding:2px 6px}
+  .pin{display:flex;gap:12px;justify-content:center;margin:8px 0 4px}
+  .pin input.pinbox{width:62px;height:72px;padding:0;text-align:center;font-size:32px;font-weight:700;border-radius:14px;
+        border:2px solid var(--line);background:var(--field);color:var(--text);
+        font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;caret-color:transparent;transition:border-color .15s,box-shadow .15s}
+  .pin input.pinbox:focus{border-color:var(--blue-btn);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue-btn) 22%,transparent)}
+  .pin.bad input.pinbox{border-color:var(--red)}
+  .err{color:var(--red);font-size:15px;line-height:1.4;margin-top:12px;text-align:center;font-weight:600}
+
+  .idcard{text-align:center;padding:24px 16px}
+  .avatar{width:68px;height:68px;border-radius:50%;background:var(--blue-btn);color:#fff;font-size:30px;font-weight:700;
+          display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+  .idname{font-size:24px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .idrole{font-size:16px;color:var(--muted);margin-top:4px}
+
+  /* today card */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+  .statv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .statv.ot{color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- LOGIN: last 4 digits of NRIC as a 4-digit PIN field -->
+  <section id="v-login" hidden>
+    <h1 id="t-loginTitle">Obza Log</h1>
+    <p id="t-loginSub">Key in the last 4 digits of your NRIC to sign in.</p>
+    <div class="card">
+      <div class="nric" aria-hidden="true">XXXXXX-XX-<b>1234</b></div>
+      <div class="small" id="t-nricHint" style="text-align:center;margin-bottom:14px">Only the last 4 digits, as highlighted</div>
+      <div class="pin" id="pin" role="group" aria-label="Last 4 digits of your NRIC">
+        <input class="pinbox" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="off" aria-label="Digit 1 of 4">
+        <input class="pinbox" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="off" aria-label="Digit 2 of 4">
+        <input class="pinbox" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="off" aria-label="Digit 3 of 4">
+        <input class="pinbox" type="password" inputmode="numeric" maxlength="1" pattern="[0-9]*" autocomplete="off" aria-label="Digit 4 of 4">
+      </div>
+      <div id="loginErr" class="err" role="alert" hidden></div>
+      <div style="height:16px"></div>
+      <button id="loginBtn"><i class="fa-solid fa-arrow-right-to-bracket"></i> <span id="t-continue">Continue</span></button>
+      <div style="text-align:center;margin-top:10px">
+        <button class="link" id="testBtn" type="button"><i class="fa-solid fa-stethoscope"></i> <span id="t-testDevice">Test camera and GPS on this device</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIRM: "Is this you?" -->
+  <section id="v-confirm" hidden>
+    <h1 id="t-confirmTitle">Is this you?</h1>
+    <div class="card idcard">
+      <div class="avatar" id="cInitial" aria-hidden="true"></div>
+      <div class="idname" id="cName"></div>
+      <div class="idrole" id="cRole"></div>
+    </div>
+    <button id="yesBtn"><i class="fa-solid fa-circle-check"></i> <span id="t-yesMe">Yes, this is me</span></button>
+    <div style="height:10px"></div>
+    <button class="ghost" id="noBtn"><i class="fa-solid fa-circle-xmark"></i> <span id="t-noMe">No, this is not me</span></button>
+  </section>
+
+  <!-- ENROLL -->
+  <section id="v-enroll" hidden>
+    <h1 id="t-enrollTitle">Set up your face ID</h1>
+    <p id="enrollHello"></p>
+    <div class="card">
+      <p id="t-enrollDesc" style="margin-top:0">We take a short selfie so the app can confirm it is really you each time you clock in, clock out, or take a break. Look at the camera and tap Snap Selfie.</p>
+      <label class="check"><input type="checkbox" id="consent">
+        <span id="t-consentText">I agree that my face data (a numeric template and a reference photo) is stored by my employer for attendance
+        verification only.</span></label>
+      <button id="enrollBtn" disabled><i class="fa-solid fa-camera"></i> <span id="t-takeSelfie">Take selfie</span></button>
+    </div>
+    <button class="orange-btn" id="enrollOut"><i class="fa-solid fa-right-from-bracket"></i> <span id="t-signOutEnroll">Sign out</span></button>
+  </section>
+
+  <!-- HOME -->
+  <section id="v-home" hidden>
+    <div class="row" style="align-items:flex-start">
+      <div style="min-width:0;flex:1">
+        <h1 id="hName" style="margin-bottom:2px;margin-top:0"></h1>
+        <div class="small" id="hRole"></div>
+        <div class="comp-wrap" id="hComp" hidden></div>
+      </div>
+      <button class="orange-btn sm" id="logout"><i class="fa-solid fa-right-from-bracket"></i> <span id="t-signOutHome">Sign out</span></button>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row"><span id="pill" class="pill out">Clocked out</span><span id="since" class="small"></span></div>
+      <div class="small" id="shiftLimits" style="margin-top:8px"></div>
+    </div>
+
+    <div id="todayWarningsBox"></div>
+
+    <div id="actionRow" class="action-row">
+      <button id="punchBtn" class="in"><i class="fa-solid fa-right-to-bracket"></i> <span>Clock In</span></button>
+      <button id="breakBtn" hidden><i class="fa-solid fa-mug-hot"></i> <span>Start break</span></button>
+    </div>
+    <div class="small" id="breakHint" style="margin:-6px 0 14px;text-align:center" hidden>You can clock out after you end your break.</div>
+
+    <div class="card">
+      <div class="row"><strong id="t-todayHeading">Today</strong><span id="otBadge" class="pill ot" hidden>Overtime (&gt;8h)</span></div>
+      <div class="stats">
+        <div><div class="statv" id="stWork">0h 00m</div><div class="small" id="t-lblWorked">Worked</div></div>
+        <div><div class="statv" id="stBreak">0h 00m</div><div class="small" id="t-lblBreaks">Breaks</div></div>
+        <div><div class="statv" id="stOt">0h</div><div class="small" id="t-lblOvertime">Overtime</div></div>
+      </div>
+      <div class="small" id="otNote" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <div><span id="locDot" class="dot"></span><strong id="locMain">Locating...</strong></div>
+      <div id="locSub" class="small" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2 id="t-recentHeading">Recent</h2>
+      <ul id="recent"></ul>
+    </div>
+  </section>
+</main>
+
+<!-- Floating Controls: MY/EN Language Toggle + Dark/Light Theme Toggle -->
+<div class="fab-group">
+  <button id="langBtn" class="fab-btn" type="button" aria-label="Switch language" title="Switch language (EN / MY)">
+    <i class="fa-solid fa-language"></i> <span id="langLabel">EN</span>
+  </button>
+  <button id="themeBtn" class="fab-btn" type="button" aria-label="Switch to dark mode" title="Light / dark mode">
+    <i class="fa-solid fa-moon"></i>
+  </button>
+</div>
+
+<!-- CAMERA + PHOTO PREVIEW -->
+<div id="cam" class="overlay" hidden>
+  <h2 id="camTitle" style="margin:0">Verify</h2>
+  <div class="camwrap">
+    <video id="video" playsinline muted></video>
+    <img id="previewImg" alt="Selfie preview" hidden>
+    <div id="camOval" class="oval"></div>
+  </div>
+  <div id="camHint" style="font-size:17px;font-weight:600;min-height:24px">Starting camera...</div>
+  <div class="cam-actions" id="liveActions">
+    <button id="snapBtn" type="button" disabled><i class="fa-solid fa-camera"></i> <span id="t-snapSelfie">Snap Selfie</span></button>
+    <button class="ghost" id="camCancel" type="button"><i class="fa-solid fa-xmark"></i> <span id="t-cancel">Cancel</span></button>
+  </div>
+  <div class="cam-actions" id="previewActions" hidden>
+    <button id="confirmPhotoBtn" type="button"><i class="fa-solid fa-check"></i> <span id="t-usePhoto">Use Photo</span></button>
+    <button id="retakeBtn" type="button"><i class="fa-solid fa-rotate-left"></i> <span id="t-retake">Retake</span></button>
+  </div>
+</div>
+
+<!-- BUSY -->
+<div id="busy" class="overlay" hidden><div class="spin"></div><div id="busyText">Please wait...</div></div>
+
+<div id="toast" class="toast" hidden>
+  <span id="toastMsg"></span>
+  <button id="toastClose" class="tclose" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script>
+/* ===================== CONFIG ===================== */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbydFrRv7e9PbvP58Hkx4yKfUviVgg_i2CpBxLxXLkHOtqBxnMxYztW1hF081vmBnyTeYg/exec',
+  MODEL_URL: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/',
+  ENROLL_SHOTS: 3
+};
+
+/* ===================== Translations (EN / MY) ===================== */
+const I18N = {
+  en: {
+    loginTitle: 'Clock In',
+    loginSub: 'Key in the last 4 digits of your NRIC to sign in.',
+    nricHint: 'Only the last 4 digits, as highlighted',
+    continue: 'Continue',
+    testDevice: 'Test camera and GPS on this device',
+    confirmTitle: 'Is this you?',
+    noDesignation: 'No designation set',
+    yesMe: 'Yes, this is me',
+    noMe: 'No, this is not me',
+    enrollTitle: 'Set up your face ID',
+    enrollHello: name => `Hi ${name}, one-time setup.`,
+    enrollDesc: 'We take a short selfie so the app can confirm it is really you each time you clock in, clock out, or take a break. Look at the camera and tap Snap Selfie.',
+    consentText: 'I agree that my face data (a numeric template and a reference photo) is stored by my employer for attendance verification only.',
+    takeSelfie: 'Take selfie',
+    signOut: 'Sign out',
+    statusOut: 'Clocked out',
+    statusIn: 'Clocked in',
+    statusBreak: 'On break',
+    sinceText: (time, dur) => `since ${time} (${dur})`,
+    shiftSchedule: 'Shift schedule: ',
+    siteSchedulePrefix: siteName => `${siteName} schedule: `,
+    inBefore: t => `Clock-in before ${t}`,
+    outAfter: t => `Clock-out after ${t}`,
+    punchIn: 'Clock In',
+    punchOut: 'Clock Out',
+    punchEndBreak: 'End Break',
+    confirmOut: 'Are you sure to clock out?',
+    startBreakFace: 'Start break',
+    startBreak: 'Start break',
+    breakHint: 'You can clock out after you end your break.',
+    todayHeading: 'Today',
+    otBadge: h => `Overtime (>${h}h)`,
+    lblWorked: 'Worked',
+    lblBreaks: 'Breaks',
+    lblOvertime: 'Overtime',
+    otNoteDeducted: h => `Overtime counts after ${h} h of work in a day. Breaks are subtracted from work hours.`,
+    otNoteIncluded: h => `Overtime counts after ${h} h of work in a day. Breaks still count as work.`,
+    locating: 'Locating...',
+    noGps: 'No GPS on this device',
+    locProblem: 'Location problem',
+    noSite: 'No work site assigned',
+    atSite: s => `At ${s}`,
+    outsideArea: 'Outside work area',
+    distFrom: (d, s, r) => `${d} m from ${s} (allowed ${r} m). `,
+    gpsAcc: acc => `GPS accuracy about ${acc} m`,
+    gpsWeak: ' - too weak, move to an open area.',
+    recentHeading: 'Recent',
+    noPunches: 'No punches yet.',
+    punchLabel: { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Start break', BREAK_END: 'End break' },
+    lateBadge: 'Late',
+    earlyBadge: 'Early Out',
+    warnPrefix: 'Warning: ',
+    snapSelfie: 'Snap Selfie',
+    usePhoto: 'Use Photo',
+    retake: 'Retake',
+    cancel: 'Cancel',
+    camTitleVerify: 'Verify',
+    camTitleEnroll: 'Face setup',
+    camStart: 'Starting camera...',
+    camReady: 'Tap Snap Selfie when ready',
+    camNoFace: 'No face detected. Make sure your face is clearly visible and try again.',
+    camPreview: 'Preview your selfie — use photo or retake?',
+    camCapturedCount: (a, b) => `Shot ${a}/${b} saved. Tap Snap Selfie for next shot.`,
+    busyWait: 'Please wait...',
+    busyCheck: 'Checking...',
+    busySignIn: 'Signing in...',
+    busyModels: 'Loading face models (first time only)...',
+    busySave: 'Saving...',
+    busyVerify: 'Verifying face and logging...',
+    busyTest: 'Testing camera and GPS...',
+    err4Digits: 'Please key in all 4 digits.',
+    errNoRecord: 'No record found. Please key in the last 4 digits of your NRIC again.',
+    errEnterAgain: 'Please key in the last 4 digits of your NRIC again.',
+    toastEnrolled: 'Face ID saved. You can now clock in.',
+    toastAt: (lbl, time) => `${lbl} at ${time}`,
+    toastBreakDur: dur => ` (${dur} break)`,
+    toastWarn: (flag, msg) => `⚠ WARNING: ${flag}\n${msg}`,
+    camOk: 'Camera: OK',
+    camBlocked: e => `Camera: BLOCKED (${e})`,
+    gpsOk: acc => `GPS: OK (accuracy about ${acc} m)`,
+    runAppsScript: 'Running from: Apps Script',
+    runExternal: 'Running from: external hosting',
+    errCancelled: 'Cancelled.'
+  },
+  my: {
+    loginTitle: 'Log Masuk Kerja',
+    loginSub: 'Masukkan 4 digit terakhir NRIC anda untuk log masuk.',
+    nricHint: 'Hanya 4 digit terakhir sahaja seperti yang diserlahkan',
+    continue: 'Teruskan',
+    testDevice: 'Uji kamera dan GPS pada peranti ini',
+    confirmTitle: 'Adakah ini anda?',
+    noDesignation: 'Tiada jawatan ditetapkan',
+    yesMe: 'Ya, ini saya',
+    noMe: 'Bukan, ini bukan saya',
+    enrollTitle: 'Tetapkan ID wajah anda',
+    enrollHello: name => `Hai ${name}, tetapan sekali sahaja.`,
+    enrollDesc: 'Kami akan mengambil swafoto ringkas supaya aplikasi dapat mengesahkan identiti anda setiap kali log masuk, log keluar, atau rehat. Pandang kamera dan tekan Ambil Swafoto.',
+    consentText: 'Saya bersetuju data wajah saya (templat numerik dan foto rujukan) disimpan oleh majikan untuk pengesahan kehadiran sahaja.',
+    takeSelfie: 'Ambil swafoto',
+    signOut: 'Log keluar',
+    statusOut: 'Telah log keluar',
+    statusIn: 'Sedang bekerja',
+    statusBreak: 'Sedang rehat',
+    sinceText: (time, dur) => `sejak ${time} (${dur})`,
+    shiftSchedule: 'Jadual syif: ',
+    siteSchedulePrefix: siteName => `Jadual ${siteName}: `,
+    inBefore: t => `Masuk sebelum ${t}`,
+    outAfter: t => `Keluar selepas ${t}`,
+    punchIn: 'Log Masuk',
+    punchOut: 'Log Keluar',
+    punchEndBreak: 'Tamat Rehat',
+    confirmOut: 'Pastikan untuk log keluar?',
+    startBreakFace: 'Mula rehat',
+    startBreak: 'Mula rehat',
+    breakHint: 'Anda boleh log keluar selepas menamatkan rehat.',
+    todayHeading: 'Hari Ini',
+    otBadge: h => `Kerja Lebih Masa (>${h}j)`,
+    lblWorked: 'Bekerja',
+    lblBreaks: 'Rehat',
+    lblOvertime: 'Lebih Masa',
+    otNoteDeducted: h => `Kerja lebih masa dikira selepas ${h} jam bekerja sehari. Masa rehat ditolak daripada waktu kerja.`,
+    otNoteIncluded: h => `Kerja lebih masa dikira selepas ${h} jam bekerja sehari. Masa rehat dikira sebagai waktu kerja.`,
+    locating: 'Mengesan lokasi...',
+    noGps: 'Tiada GPS pada peranti ini',
+    locProblem: 'Masalah lokasi',
+    noSite: 'Tiada tapak kerja ditetapkan',
+    atSite: s => `Di ${s}`,
+    outsideArea: 'Di luar kawasan kerja',
+    distFrom: (d, s, r) => `${d} m dari ${s} (had ${r} m). `,
+    gpsAcc: acc => `Ketepatan GPS sekitar ${acc} m`,
+    gpsWeak: ' - terlalu lemah, bergerak ke kawasan terbuka.',
+    recentHeading: 'Terkini',
+    noPunches: 'Tiada rekod lagi.',
+    punchLabel: { IN: 'Log masuk', OUT: 'Log keluar', BREAK_START: 'Mula rehat', BREAK_END: 'Tamat rehat' },
+    lateBadge: 'Lewat',
+    earlyBadge: 'Keluar Awal',
+    warnPrefix: 'Amaran: ',
+    snapSelfie: 'Ambil Swafoto',
+    usePhoto: 'Guna Foto',
+    retake: 'Ambil Semula',
+    cancel: 'Batal',
+    camTitleVerify: 'Pengesahan',
+    camTitleEnroll: 'Tetapan wajah',
+    camStart: 'Memulakan kamera...',
+    camReady: 'Tekan Ambil Swafoto apabila sedia',
+    camNoFace: 'Wajah tidak dikesan. Pastikan wajah jelas dan cuba lagi.',
+    camPreview: 'Pratonton swafoto — guna foto atau ambil semula?',
+    camCapturedCount: (a, b) => `Foto ${a}/${b} disimpan. Tekan Ambil Swafoto untuk seterusnya.`,
+    busyWait: 'Sila tunggu...',
+    busyCheck: 'Menyemak...',
+    busySignIn: 'Sedang log masuk...',
+    busyModels: 'Memuatkan model wajah (kali pertama sahaja)...',
+    busySave: 'Menyimpan...',
+    busyVerify: 'Mengesahkan wajah dan merekod...',
+    busyTest: 'Menguji kamera dan GPS...',
+    err4Digits: 'Sila masukkan kesemua 4 digit.',
+    errNoRecord: 'Tiada rekod dijumpai. Sila masukkan 4 digit terakhir NRIC anda semula.',
+    errEnterAgain: 'Sila masukkan 4 digit terakhir NRIC anda semula.',
+    toastEnrolled: 'ID wajah disimpan. Anda kini boleh log masuk kerja.',
+    toastAt: (lbl, time) => `${lbl} pada ${time}`,
+    toastBreakDur: dur => ` (rehat ${dur})`,
+    toastWarn: (flag, msg) => `⚠ AMARAN: ${flag}\n${msg}`,
+    camOk: 'Kamera: OK',
+    camBlocked: e => `Kamera: DISEKAT (${e})`,
+    gpsOk: acc => `GPS: OK (ketepatan sekitar ${acc} m)`,
+    runAppsScript: 'Dijalankan dari: Apps Script',
+    runExternal: 'Dijalankan dari: hos luaran',
+    errCancelled: 'Dibatalkan.'
+  }
+};
+
+/* ===================== State & helpers ===================== */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const S = {
+  lang: 'en', view: 'login',
+  id: '', ic: '', name: '', designation: '', competencies: [], isSuperuser: false, sites: [], state: 'out', since: null, breakSince: null, recent: [],
+  today: { workedMin: 0, breakMin: 0 }, todayWarnings: [], todayAt: 0, otHours: 8, breakDeducted: true, breakFace: true,
+  clockInLimit: '08:00', clockOutLimit: '17:00',
+  maxAcc: 100, coords: null, watchId: null, busy: false,
+  cancelCam: null, triggerSnap: null, resolvePreview: null, ticker: null
+};
+const C = { list: [], i: 0 };
+const tr = () => I18N[S.lang] || I18N.en;
+
+const DEVICE_ID = (() => {
+  const make = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { let d = localStorage.getItem('did'); if (!d) { d = make(); localStorage.setItem('did', d); } return d; }
+  catch (e) { return make(); }
+})();
+
+const SESSION_KEY = 'obza_session';
+function saveSession() {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      workerId: S.id, ic: S.ic, name: S.name, designation: S.designation
+    }));
+  } catch (e) {}
+}
+function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return (s && s.workerId && s.ic) ? s : null;
+  } catch (e) { return null; }
+}
+
+function show(view) {
+  S.view = view;
+  ['login', 'confirm', 'enroll', 'home'].forEach(v => { $('v-' + v).hidden = v !== view; });
+}
+
+function toast(msg, kind) {
+  const t = $('toast');
+  $('toastMsg').textContent = msg;
+  t.className = 'toast ' + (kind || 'info'); t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, kind === 'err' ? 9000 : 5500);
+}
+function showBusy(text) { $('busyText').textContent = text || tr().busyWait; $('busy').hidden = false; }
+function hideBusy() { $('busy').hidden = true; }
+
+const fmtTime = iso => new Date(iso).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+const fmtDay = iso => new Date(iso).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+const fmtHM = m => Math.floor(m / 60) + (S.lang === 'my' ? 'j ' : 'h ') + String(m % 60).padStart(2, '0') + 'm';
+const fmtOtHours = m => {
+  const hrs = Math.round((m / 60) * 10) / 10;
+  return hrs + (S.lang === 'my' ? 'j' : 'h');
+};
+
+/* ===================== Language Switch (EN / MY) ===================== */
+function applyLanguage(lang) {
+  S.lang = lang === 'my' ? 'my' : 'en';
+  document.documentElement.setAttribute('lang', S.lang === 'my' ? 'ms' : 'en');
+  $('langLabel').textContent = S.lang.toUpperCase();
+  const L = tr();
+
+  $('t-loginTitle').textContent = L.loginTitle;
+  $('t-loginSub').textContent = L.loginSub;
+  $('t-nricHint').textContent = L.nricHint;
+  $('t-continue').textContent = L.continue;
+  $('t-testDevice').textContent = L.testDevice;
+  $('t-confirmTitle').textContent = L.confirmTitle;
+  $('t-yesMe').textContent = L.yesMe;
+  $('t-noMe').textContent = L.noMe;
+  $('t-enrollTitle').textContent = L.enrollTitle;
+  $('t-enrollDesc').textContent = L.enrollDesc;
+  $('t-consentText').textContent = L.consentText;
+  $('t-takeSelfie').textContent = L.takeSelfie;
+  $('t-signOutEnroll').textContent = L.signOut;
+  $('t-signOutHome').textContent = L.signOut;
+  $('breakHint').textContent = L.breakHint;
+  $('t-todayHeading').textContent = L.todayHeading;
+  $('t-lblWorked').textContent = L.lblWorked;
+  $('t-lblBreaks').textContent = L.lblBreaks;
+  $('t-lblOvertime').textContent = L.lblOvertime;
+  $('t-recentHeading').textContent = L.recentHeading;
+  $('t-snapSelfie').textContent = L.snapSelfie;
+  $('t-usePhoto').textContent = L.usePhoto;
+  $('t-retake').textContent = L.retake;
+  $('t-cancel').textContent = L.cancel;
+
+  if (S.view === 'confirm' && C.list[C.i]) showCandidate();
+  if (S.view === 'enroll') $('enrollHello').textContent = L.enrollHello(S.name);
+  if (S.view === 'home') renderHome();
+}
+
+function toggleLanguage() {
+  const next = S.lang === 'en' ? 'my' : 'en';
+  applyLanguage(next);
+  try { localStorage.setItem('lang', next); } catch (e) {}
+}
+
+/* ===================== Light / dark mode ===================== */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#0f172a' : '#f1f5f9');
+  const b = $('themeBtn');
+  b.innerHTML = t === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+  b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+}
+
+/* ===================== Four-digit PIN field ===================== */
+const boxes = Array.from(document.querySelectorAll('.pinbox'));
+const getIc = () => boxes.map(b => b.value).join('');
+
+function clearPin(focus) {
+  boxes.forEach(b => { b.value = ''; });
+  $('pin').classList.remove('bad');
+  if (focus) boxes[0].focus();
+}
+function pinError(msg, clear) {
+  const e = $('loginErr');
+  if (clear) clearPin(false);
+  e.textContent = msg; e.hidden = false;
+  $('pin').classList.add('bad');
+  (clear ? boxes[0] : boxes[Math.max(0, getIc().length)] || boxes[3]).focus();
+}
+function pinOk() { $('loginErr').hidden = true; $('pin').classList.remove('bad'); }
+
+function fillPin(digits, from) {
+  let i = from;
+  for (const d of digits) { if (i > 3) break; boxes[i].value = d; i++; }
+  boxes[Math.min(i, 3)].focus();
+}
+
+boxes.forEach((b, i) => {
+  b.addEventListener('input', e => {
+    pinOk();
+    const raw = b.value.replace(/\D/g, '');
+    if (!raw) { b.value = ''; return; }
+    const typed = e.inputType === 'insertText' && e.data && /^\d$/.test(e.data);
+    if (typed) {
+      b.value = e.data;
+      if (i < 3) boxes[i + 1].focus();
+    } else {
+      const digits = raw.length > 4 ? raw.slice(-4) : raw;
+      b.value = '';
+      fillPin(digits, digits.length >= 4 ? 0 : i);
+    }
+  });
+  b.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !b.value && i > 0) { e.preventDefault(); boxes[i - 1].value = ''; boxes[i - 1].focus(); }
+    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); boxes[i - 1].focus(); }
+    else if (e.key === 'ArrowRight' && i < 3) { e.preventDefault(); boxes[i + 1].focus(); }
+    else if (e.key === 'Enter') { e.preventDefault(); doLookup(); }
+  });
+  b.addEventListener('focus', () => b.select());
+  b.addEventListener('paste', e => {
+    e.preventDefault();
+    const txt = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '');
+    if (!txt) return;
+    pinOk();
+    fillPin(txt.length >= 4 ? txt.slice(-4) : txt, txt.length >= 4 ? 0 : i);
+  });
+});
+
+/* ===================== Backend calls ===================== */
+const IN_APPS_SCRIPT = typeof google !== 'undefined' && !!(google.script && google.script.run);
+
+async function api(action, payload) {
+  if (IN_APPS_SCRIPT) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(data => {
+          if (data && data.ok) resolve(data);
+          else { const err = new Error((data && data.error) || 'Request failed.'); err.data = data || {}; reject(err); }
+        })
+        .withFailureHandler(() => reject(new Error('Server error or no connection. Please try again.')))
+        .apiCall(Object.assign({ action }, payload));
+    });
+  }
+  let res;
+  try {
+    res = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action }, payload))
+    });
+  } catch (e) { throw new Error('No connection. Check your internet and try again.'); }
+  let data;
+  try { data = await res.json(); } catch (e) { throw new Error('Unexpected server reply. Check the web app deployment settings.'); }
+  if (!data.ok) { const err = new Error(data.error || 'Request failed.'); err.data = data; throw err; }
+  return data;
+}
+
+/* ===================== Face models ===================== */
+let modelsPromise = null;
+function loadModels() {
+  if (typeof faceapi === 'undefined') return Promise.reject(new Error('Face library failed to load. Check your internet.'));
+  if (!modelsPromise) {
+    const u = CONFIG.MODEL_URL;
+    modelsPromise = Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(u),
+      faceapi.nets.faceLandmark68Net.loadFromUri(u),
+      faceapi.nets.faceRecognitionNet.loadFromUri(u)
+    ]).catch(e => { modelsPromise = null; throw new Error('Could not load face models. Check your internet.'); });
+  }
+  return modelsPromise;
+}
+
+/* ===================== Camera + Snap Selfie + Photo Preview ===================== */
+function snapshot(video) {
+  const c = document.createElement('canvas');
+  const w = 320, h = Math.round(video.videoHeight * w / video.videoWidth);
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(video, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.78);
+}
+
+function waitForSnap() {
+  return new Promise((resolve, reject) => {
+    S.triggerSnap = () => resolve('snap');
+    const origCancel = S.cancelCam;
+    S.cancelCam = () => {
+      if (origCancel) origCancel();
+      reject(new Error(tr().errCancelled));
+    };
+  });
+}
+
+function waitForPreviewDecision() {
+  return new Promise((resolve, reject) => {
+    S.resolvePreview = choice => resolve(choice);
+    const origCancel = S.cancelCam;
+    S.cancelCam = () => {
+      if (origCancel) origCancel();
+      reject(new Error(tr().errCancelled));
+    };
+  });
+}
+
+function setPreviewMode(dataUrl) {
+  const video = $('video'), img = $('previewImg'), oval = $('camOval');
+  if (dataUrl) {
+    img.src = dataUrl;
+    img.hidden = false;
+    video.hidden = true;
+    oval.hidden = true;
+    $('liveActions').hidden = true;
+    $('previewActions').hidden = false;
+  } else {
+    img.hidden = true;
+    img.src = '';
+    video.hidden = false;
+    oval.hidden = false;
+    $('previewActions').hidden = true;
+    $('liveActions').hidden = false;
+  }
+}
+
+async function runCamera(opts) {
+  const L = tr();
+  const shots = opts.shots || 1;
+  const video = $('video'), hint = $('camHint'), snapBtn = $('snapBtn'), overlay = $('cam');
+
+  showBusy(L.busyModels);
+  try { await loadModels(); } finally { hideBusy(); }
+
+  $('camTitle').textContent = opts.title || L.camTitleVerify;
+  hint.textContent = L.camStart;
+  snapBtn.disabled = true;
+  setPreviewMode(null);
+  overlay.hidden = false;
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
+    });
+  } catch (e) {
+    overlay.hidden = true;
+    throw new Error('Camera is blocked. Allow camera access for this site in your browser settings.'
+      + (IN_APPS_SCRIPT ? '\n(Admin: if this keeps happening on the Apps Script link, host index.html on Netlify or GitHub Pages instead.)' : ''));
+  }
+  video.srcObject = stream;
+  await video.play();
+
+  const det = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+  const descriptors = [];
+  let photo = null;
+
+  try {
+    while (descriptors.length < shots) {
+      setPreviewMode(null);
+      snapBtn.disabled = false;
+      hint.textContent = descriptors.length > 0
+        ? L.camCapturedCount(descriptors.length, shots)
+        : L.camReady;
+
+      await waitForSnap();
+      snapBtn.disabled = true;
+
+      let full = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        full = await faceapi.detectSingleFace(video, det).withFaceLandmarks().withFaceDescriptor();
+        if (full) break;
+        await sleep(100);
+      }
+
+      if (!full) {
+        hint.textContent = L.camNoFace;
+        snapBtn.disabled = false;
+        continue;
+      }
+
+      const shotPhoto = snapshot(video);
+      setPreviewMode(shotPhoto);
+      hint.textContent = L.camPreview;
+
+      const decision = await waitForPreviewDecision();
+      if (decision === 'retake') {
+        continue;
+      }
+
+      descriptors.push(Array.from(full.descriptor, x => Math.round(x * 1e4) / 1e4));
+      if (!photo) photo = shotPhoto;
+    }
+
+    return { descriptors, photo };
+  } finally {
+    stream.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+    setPreviewMode(null);
+    snapBtn.disabled = true;
+    overlay.hidden = true;
+    S.cancelCam = null;
+    S.triggerSnap = null;
+    S.resolvePreview = null;
+  }
+}
+
+/* ===================== GPS & Per-Site Limits ===================== */
+function geoMsg(e) {
+  if (e.code === 1) return 'Location is blocked. Allow location access for this site in your browser settings.';
+  if (e.code === 3) return 'Could not get a GPS fix in time. Move near a window or outdoors and retry.';
+  return 'Location unavailable. Turn on GPS and retry.';
+}
+const plain = c => ({ latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy });
+
+function getPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('This device has no GPS.'));
+    navigator.geolocation.getCurrentPosition(p => resolve(plain(p.coords)), e => reject(new Error(geoMsg(e))),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
+  });
+}
+function startGps() {
+  stopGps();
+  const L = tr();
+  if (!navigator.geolocation) { $('locMain').textContent = L.noGps; return; }
+  S.watchId = navigator.geolocation.watchPosition(
+    p => { S.coords = plain(p.coords); renderLoc(); renderShiftLimits(); },
+    e => { S.coords = null; $('locDot').className = 'dot bad'; $('locMain').textContent = L.locProblem; $('locSub').textContent = geoMsg(e); renderShiftLimits(); },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+}
+function stopGps() { if (S.watchId !== null) navigator.geolocation.clearWatch(S.watchId); S.watchId = null; }
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+
+function getActiveSiteInfo(coords) {
+  const c = coords || S.coords;
+  if (!c || !S.sites || !S.sites.length) return { site: null, inside: false, distance: null };
+  const scored = S.sites
+    .map(s => ({ site: s, d: haversine(c.latitude, c.longitude, s.lat, s.lng) }))
+    .sort((a, b) => a.d - b.d);
+  const insideMatch = scored.find(x => x.d <= x.site.radius);
+  const chosen = insideMatch || scored[0];
+  return {
+    site: chosen.site,
+    inside: !!insideMatch,
+    distance: Math.round(chosen.d)
+  };
+}
+
+function getEffectiveLimits(coords) {
+  const info = getActiveSiteInfo(coords);
+  const site = info.site;
+  return {
+    siteName: site ? site.name : '',
+    hasSiteOverride: !!(site && (site.clockInLimit || site.clockOutLimit)),
+    clockInLimit: (site && site.clockInLimit) || S.clockInLimit,
+    clockOutLimit: (site && site.clockOutLimit) || S.clockOutLimit
+  };
+}
+
+function renderShiftLimits() {
+  const L = tr();
+  const eff = getEffectiveLimits();
+  const limParts = [];
+  if (eff.clockInLimit) limParts.push(L.inBefore(eff.clockInLimit));
+  if (eff.clockOutLimit) limParts.push(L.outAfter(eff.clockOutLimit));
+  const prefix = eff.siteName ? L.siteSchedulePrefix(eff.siteName) : L.shiftSchedule;
+  $('shiftLimits').textContent = limParts.length ? prefix + limParts.join(' • ') : '';
+}
+
+function renderLoc() {
+  const L = tr();
+  const c = S.coords;
+  if (!c) { $('locMain').textContent = L.locating; return; }
+  const info = getActiveSiteInfo(c);
+  const weak = c.accuracy > S.maxAcc;
+  if (!info.site) { $('locDot').className = 'dot warn'; $('locMain').textContent = L.noSite; $('locSub').textContent = ''; return; }
+  $('locDot').className = 'dot ' + (info.inside ? 'ok' : 'bad');
+  $('locMain').textContent = info.inside ? L.atSite(info.site.name) : L.outsideArea;
+  $('locSub').textContent = (info.inside ? '' : L.distFrom(info.distance, info.site.name, info.site.radius))
+    + L.gpsAcc(Math.round(c.accuracy)) + (weak ? L.gpsWeak : '.');
+  updatePunchAvailability();
+}
+
+function updatePunchAvailability() {
+  const btn = $('punchBtn');
+  if (S.isSuperuser) { btn.disabled = false; btn.classList.remove('geo-off'); return; }
+  const needGeo = S.state === 'out' || S.state === 'in';
+  let outside = false;
+  if (needGeo && S.coords) {
+    const info = getActiveSiteInfo();
+    outside = !!info.site && !info.inside;
+  }
+  btn.disabled = outside;
+  btn.classList.toggle('geo-off', outside);
+}
+
+/* ===================== Views ===================== */
+function applyProfile(r) {
+  S.name = r.name || S.name;
+  S.designation = r.designation !== undefined ? r.designation : S.designation;
+  S.competencies = Array.isArray(r.competencies) ? r.competencies : S.competencies;
+  if (r.isSuperuser !== undefined) S.isSuperuser = !!r.isSuperuser;
+  S.sites = r.sites || S.sites;
+  S.state = r.state;
+  S.since = r.since;
+  S.breakSince = r.breakSince || null;
+  S.recent = r.recent || [];
+  S.maxAcc = r.maxAccuracy || S.maxAcc;
+  if (r.today) { S.today = r.today; S.todayAt = Date.now(); }
+  if (Array.isArray(r.todayWarnings)) S.todayWarnings = r.todayWarnings;
+  if (typeof r.otHours === 'number') S.otHours = r.otHours;
+  if (r.breakDeducted !== undefined) S.breakDeducted = !!r.breakDeducted;
+  if (r.breakFace !== undefined) S.breakFace = !!r.breakFace;
+  if (r.clockInLimit !== undefined) S.clockInLimit = r.clockInLimit;
+  if (r.clockOutLimit !== undefined) S.clockOutLimit = r.clockOutLimit;
+}
+
+function todayNow() {
+  const el = S.todayAt ? Math.max(0, Math.floor((Date.now() - S.todayAt) / 60000)) : 0;
+  let w = S.today.workedMin || 0, b = S.today.breakMin || 0;
+  if (S.state === 'in') w += el;
+  else if (S.state === 'break') { b += el; if (!S.breakDeducted) w += el; }
+  return { w, b, ot: Math.max(0, w - Math.round(S.otHours * 60)) };
+}
+
+function renderToday() {
+  const L = tr();
+  const t = todayNow();
+  $('stWork').textContent = fmtHM(t.w);
+  $('stBreak').textContent = fmtHM(t.b);
+  $('stOt').textContent = fmtOtHours(t.ot);
+  $('stOt').className = 'statv' + (t.ot > 0 ? ' ot' : '');
+  $('otBadge').hidden = t.ot <= 0;
+  $('otBadge').textContent = L.otBadge(S.otHours);
+  $('otNote').textContent = S.breakDeducted ? L.otNoteDeducted(S.otHours) : L.otNoteIncluded(S.otHours);
+}
+
+function renderHome() {
+  const L = tr();
+  $('hName').textContent = S.name;
+  $('hRole').textContent = S.designation || '';
+
+  const compWrap = $('hComp');
+  compWrap.textContent = '';
+  if (S.competencies && S.competencies.length) {
+    S.competencies.forEach(c => {
+      const span = document.createElement('span');
+      span.className = 'comp-pill';
+      span.innerHTML = '<i class="fa-solid fa-certificate"></i> ';
+      span.appendChild(document.createTextNode(c));
+      compWrap.appendChild(span);
+    });
+    compWrap.hidden = false;
+  } else {
+    compWrap.hidden = true;
+  }
+
+  renderShiftLimits();
+
+  const warnBox = $('todayWarningsBox');
+  warnBox.textContent = '';
+  (S.todayWarnings || []).forEach(w => {
+    const div = document.createElement('div');
+    div.className = 'warn-banner';
+    div.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ';
+    div.appendChild(document.createTextNode(L.warnPrefix + w));
+    warnBox.appendChild(div);
+  });
+
+  const btn = $('punchBtn');
+  btn.className = S.state === 'in' ? 'out' : S.state === 'break' ? 'brk' : 'in';
+  if (S.state === 'in') {
+    btn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> <span>${L.punchOut}</span>`;
+  } else if (S.state === 'break') {
+    btn.innerHTML = `<i class="fa-solid fa-play"></i> <span>${L.punchEndBreak}</span>`;
+  } else {
+    btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> <span>${L.punchIn}</span>`;
+  }
+
+  const brkBtn = $('breakBtn');
+  brkBtn.hidden = S.state !== 'in';
+  brkBtn.innerHTML = `<i class="fa-solid fa-mug-hot"></i> <span>${S.breakFace ? L.startBreakFace : L.startBreak}</span>`;
+  $('breakHint').hidden = S.state !== 'break';
+  $('breakHint').textContent = L.breakHint;
+
+  $('actionRow').classList.toggle('two', S.state === 'in');
+
+  renderStatus();
+
+  const ul = $('recent');
+  ul.textContent = '';
+  if (!S.recent.length) {
+    const li = document.createElement('li');
+    li.textContent = L.noPunches;
+    ul.appendChild(li);
+  }
+  S.recent.forEach(p => {
+    const li = document.createElement('li');
+    const left = document.createElement('span');
+    left.textContent = L.punchLabel[p.type] || p.type;
+    if (p.flag) {
+      const badge = document.createElement('span');
+      badge.className = 'flag-tag';
+      badge.textContent = p.flag.indexOf('LATE') > -1 ? L.lateBadge : L.earlyBadge;
+      left.appendChild(badge);
+    }
+    const right = document.createElement('span');
+    right.className = 'small';
+    right.textContent = fmtDay(p.time) + ', ' + fmtTime(p.time);
+    li.append(left, right);
+    ul.appendChild(li);
+  });
+  renderLoc();
+}
+
+function renderStatus() {
+  const L = tr();
+  const pill = $('pill');
+  const mins = iso => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (S.state === 'break') {
+    const m = mins(S.breakSince);
+    pill.className = 'pill break';
+    pill.innerHTML = `<i class="fa-solid fa-mug-hot"></i> ${L.statusBreak}`;
+    $('since').textContent = L.sinceText(fmtTime(S.breakSince), fmtHM(m));
+  } else if (S.state === 'in') {
+    pill.className = 'pill in';
+    pill.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${L.statusIn}`;
+    $('since').textContent = L.sinceText(fmtTime(S.since), fmtHM(mins(S.since)));
+  } else {
+    pill.className = 'pill out';
+    pill.innerHTML = `<i class="fa-solid fa-circle-minus"></i> ${L.statusOut}`;
+    $('since').textContent = '';
+  }
+  renderToday();
+}
+
+function goHome() {
+  saveSession();
+  show('home'); renderHome(); startGps();
+  clearInterval(S.ticker); S.ticker = setInterval(renderStatus, 30000);
+}
+function goEnroll() {
+  stopGps(); show('enroll');
+  $('enrollHello').textContent = tr().enrollHello(S.name);
+  $('consent').checked = false; $('enrollBtn').disabled = true;
+}
+function goLogin(errMsg) {
+  stopGps(); clearInterval(S.ticker);
+  S.id = ''; S.ic = ''; S.competencies = []; C.list = []; C.i = 0;
+  clearSession();
+  show('login');
+  clearPin(false);
+  if (errMsg) pinError(errMsg, true); else { pinOk(); boxes[0].focus(); }
+}
+const logout = () => { clearSession(); goLogin(); };
+
+function showCandidate() {
+  const c = C.list[C.i];
+  $('cName').textContent = c.name;
+  $('cRole').textContent = c.designation || tr().noDesignation;
+  $('cInitial').textContent = (c.name || '?').trim().charAt(0).toUpperCase();
+  show('confirm');
+}
+
+/* ===================== Actions ===================== */
+async function doLookup() {
+  if (S.busy) return;
+  const L = tr();
+  const ic = getIc();
+  if (ic.length !== 4) return pinError(L.err4Digits, false);
+  S.busy = true;
+  showBusy(L.busyCheck);
+  try {
+    const r = await api('lookup', { ic, deviceId: DEVICE_ID });
+    S.ic = ic; C.list = r.candidates || []; C.i = 0;
+    if (!C.list.length) throw new Error(L.errNoRecord);
+    showCandidate();
+  } catch (e) { goLogin(e.message); }
+  finally { S.busy = false; hideBusy(); }
+}
+
+async function confirmYes() {
+  const c = C.list[C.i];
+  if (!c || S.busy) return; S.busy = true;
+  showBusy(tr().busySignIn);
+  try {
+    const r = await api('login', { workerId: c.workerId, ic: S.ic });
+    S.id = c.workerId; applyProfile(r);
+    r.enrolled ? goHome() : goEnroll();
+  } catch (e) { goLogin(e.message); }
+  finally { S.busy = false; hideBusy(); }
+}
+
+async function restoreSession() {
+  const L = tr();
+  showBusy(L.busySignIn);
+  try {
+    const r = await api('login', { workerId: S.id, ic: S.ic });
+    applyProfile(r);
+    r.enrolled ? goHome() : goEnroll();
+  } catch (e) {
+    goLogin();
+  }
+  finally { hideBusy(); }
+}
+
+function confirmNo() {
+  C.i++;
+  if (C.i < C.list.length) return showCandidate();
+  goLogin(tr().errEnterAgain);
+}
+
+async function doEnroll() {
+  if (S.busy) return; S.busy = true;
+  const L = tr();
+  try {
+    const face = await runCamera({ shots: CONFIG.ENROLL_SHOTS, title: L.camTitleEnroll });
+    showBusy(L.busySave);
+    const r = await api('enroll', { workerId: S.id, ic: S.ic, descriptors: face.descriptors, photo: face.photo });
+    applyProfile(r);
+    toast(L.toastEnrolled, 'ok');
+    goHome();
+  } catch (e) { toast(e.message, 'err'); }
+  finally { S.busy = false; hideBusy(); }
+}
+
+async function doPunch(type) {
+  if (S.busy) return; S.busy = true;
+  const L = tr();
+  const isBreak = type === 'BREAK_START' || type === 'BREAK_END';
+  const superUser = !!S.isSuperuser;
+  const needFace = !isBreak || S.breakFace;
+  try {
+    let gps = null;
+    if (!isBreak && !superUser) { gps = getPosition(); gps.catch(() => {}); }
+    const face = needFace ? await runCamera({ shots: 1, title: L.punchLabel[type] }) : null;
+    showBusy(needFace ? L.busyVerify : L.busySave);
+    const c = isBreak ? S.coords : await gps;
+    const eff = getEffectiveLimits(c);
+    const payload = {
+      workerId: S.id,
+      ic: S.ic,
+      type,
+      device: navigator.userAgent.slice(0, 150),
+      clockInLimit: eff.clockInLimit,
+      clockOutLimit: eff.clockOutLimit
+    };
+    if (c) { payload.lat = c.latitude; payload.lng = c.longitude; payload.accuracy = c.accuracy; }
+    if (face) { payload.descriptor = face.descriptors[0]; payload.photo = face.photo; }
+    const breakStart = S.breakSince;
+    const r = await api('punch', payload);
+    applyProfile(r);
+    renderHome();
+
+    let msg = L.toastAt(L.punchLabel[type], fmtTime(r.time));
+    if (type === 'BREAK_END' && breakStart) {
+      msg += L.toastBreakDur(fmtHM(Math.max(0, Math.round((new Date(r.time) - new Date(breakStart)) / 60000))));
+    }
+    if (r.siteName) msg += ' - ' + r.siteName;
+
+    if (r.timeFlag) {
+      toast(L.toastWarn(r.timeFlag, msg), 'err');
+    } else {
+      toast(msg, 'ok');
+    }
+  } catch (e) {
+    if (isBreak && e.data && typeof e.data.breakFace === 'boolean') S.breakFace = e.data.breakFace;
+    toast(e.message, 'err');
+  }
+  finally { S.busy = false; hideBusy(); }
+}
+const onMainButton = () => {
+  const type = S.state === 'in' ? 'OUT' : S.state === 'break' ? 'BREAK_END' : 'IN';
+  if (type === 'OUT' && !confirm(tr().confirmOut)) return;
+  doPunch(type);
+};
+
+/* ===================== Device check ===================== */
+async function deviceCheck() {
+  if (S.busy) return; S.busy = true;
+  const L = tr();
+  showBusy(L.busyTest);
+  const lines = []; let allOk = true;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not available');
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    s.getTracks().forEach(t => t.stop());
+    lines.push(L.camOk);
+  } catch (e) { allOk = false; lines.push(L.camBlocked(e.name || e.message)); }
+  try {
+    const c = await getPosition();
+    lines.push(L.gpsOk(Math.round(c.accuracy)));
+  } catch (e) { allOk = false; lines.push('GPS: ' + e.message); }
+  lines.push(IN_APPS_SCRIPT ? L.runAppsScript : L.runExternal);
+  hideBusy(); S.busy = false;
+  toast(lines.join('\n'), allOk ? 'ok' : 'err');
+}
+
+/* ===================== Init ===================== */
+$('loginBtn').onclick = doLookup;
+$('yesBtn').onclick = confirmYes;
+$('noBtn').onclick = confirmNo;
+$('consent').onchange = e => { $('enrollBtn').disabled = !e.target.checked; };
+$('enrollBtn').onclick = doEnroll;
+$('enrollOut').onclick = logout;
+$('logout').onclick = logout;
+$('punchBtn').onclick = onMainButton;
+$('breakBtn').onclick = () => doPunch('BREAK_START');
+$('testBtn').onclick = deviceCheck;
+$('themeBtn').onclick = toggleTheme;
+$('langBtn').onclick = toggleLanguage;
+$('snapBtn').onclick = () => { if (S.triggerSnap) S.triggerSnap(); };
+$('confirmPhotoBtn').onclick = () => { if (S.resolvePreview) S.resolvePreview('use'); };
+$('retakeBtn').onclick = () => { if (S.resolvePreview) S.resolvePreview('retake'); };
+$('camCancel').onclick = () => { if (S.cancelCam) S.cancelCam(); };
+$('toastClose').onclick = () => { $('toast').hidden = true; };
+
+window.addEventListener('load', () => {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  let savedLang = 'en';
+  try { if (localStorage.getItem('lang') === 'my') savedLang = 'my'; } catch (e) {}
+  applyLanguage(savedLang);
+  if (!IN_APPS_SCRIPT && CONFIG.API_URL.indexOf('script.google.com') === -1) {
+    toast('Admin: set API_URL at the top of the script in index.html.', 'err');
+  }
+  loadModels().catch(e => toast(e.message, 'err'));
+
+  const s = loadSession();
+  if (s) {
+    S.id = s.workerId; S.ic = s.ic;
+    restoreSession();
+  } else {
+    show('login');
+    boxes[0].focus();
+  }
+});
+</script>
+</body>
+</html>
