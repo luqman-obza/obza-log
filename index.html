@@ -254,7 +254,7 @@
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.8</div>
+  <div id="version">Version: 1.1.9</div>
 </footer>
   
 </main>
@@ -330,6 +330,7 @@ const I18N = {
     sinceText: (time, dur) => `since ${time} (${dur})`,
     shiftSchedule: 'Shift schedule: ',
     siteSchedulePrefix: siteName => `${siteName} schedule: `,
+    shiftRange: (a, b) => `${a} – ${b}`,
     inBefore: t => `Clock-in before ${t}`,
     outAfter: t => `Clock-out after ${t}`,
     punchIn: 'Clock In',
@@ -416,6 +417,7 @@ const I18N = {
     sinceText: (time, dur) => `sejak ${time} (${dur})`,
     shiftSchedule: 'Jadual syif: ',
     siteSchedulePrefix: siteName => `Jadual ${siteName}: `,
+    shiftRange: (a, b) => `${a} – ${b}`,
     inBefore: t => `Masuk sebelum ${t}`,
     outAfter: t => `Keluar selepas ${t}`,
     punchIn: 'Log Masuk',
@@ -890,11 +892,19 @@ function getEffectiveLimits(coords) {
 function renderShiftLimits() {
   const L = tr();
   const eff = getEffectiveLimits();
-  const limParts = [];
-  if (eff.clockInLimit) limParts.push(L.inBefore(eff.clockInLimit));
-  if (eff.clockOutLimit) limParts.push(L.outAfter(eff.clockOutLimit));
+  const ins = String(eff.clockInLimit || '').split(',').map(s => s.trim()).filter(Boolean);
+  const outs = String(eff.clockOutLimit || '').split(',').map(s => s.trim()).filter(Boolean);
+  const parts = [];
+  const n = Math.max(ins.length, outs.length);
+  for (let i = 0; i < n; i++) {
+    const a = ins[i] || '';
+    const b = outs[i] || '';
+    if (a && b) parts.push(L.shiftRange(a, b));
+    else if (a) parts.push(L.inBefore(a));
+    else if (b) parts.push(L.outAfter(b));
+  }
   const prefix = eff.siteName ? L.siteSchedulePrefix(eff.siteName) : L.shiftSchedule;
-  $('shiftLimits').textContent = limParts.length ? prefix + limParts.join(' • ') : '';
+  $('shiftLimits').textContent = parts.length ? prefix + parts.join(' • ') : '';
 }
 
 function renderLoc() {
