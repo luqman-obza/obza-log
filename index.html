@@ -254,7 +254,7 @@
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.7</div>
+  <div id="version">Version: 1.1.8</div>
 </footer>
   
 </main>
@@ -969,16 +969,10 @@ function renderTimesheet() {
   const L = tr();
   const box = $('timesheetBox');
   box.textContent = '';
-  const days = S.timesheet.days || [];
-  const events = S.timesheet.events || [];
+  const events = (S.timesheet.events || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time));
 
-  const byDay = {};
-  events.forEach(e => {
-    const d = new Date(e.time);
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    (byDay[key] = byDay[key] || []).push({ type: e.type, time: new Date(e.time), flag: e.flag || '' });
-  });
-  Object.keys(byDay).forEach(k => { byDay[k].sort((a, b) => a.time - b.time); });
+  const shifts = buildShifts(events);
+  const rows = buildTimesheetRows(shifts);
 
   const table = document.createElement('table');
   table.className = 'ts';
@@ -994,49 +988,8 @@ function renderTimesheet() {
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  let anyRow = false;
 
-  const sortedDays = days.slice().sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
-  sortedDays.forEach(dayStr => {
-    const evs = byDay[dayStr] || [];
-    if (!evs.length) return;
-
-    const dayDate = new Date(dayStr + 'T00:00:00');
-    const dayLabel = dayDate.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
-
-    const cycles = splitCycles(evs);
-    cycles.forEach(cyc => {
-      anyRow = true;
-      const row = document.createElement('tr');
-      const tdDay = document.createElement('td');
-      tdDay.textContent = dayLabel;
-      row.appendChild(tdDay);
-
-      const t = iso => new Date(iso).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
-      const cells = [
-        { v: cyc.in, flag: cyc.inFlag },
-        { v: cyc.outBreak, flag: '' },
-        { v: cyc.inBreak, flag: '' },
-        { v: cyc.out, flag: cyc.outFlag }
-      ];
-      cells.forEach(cell => {
-        const td = document.createElement('td');
-        td.textContent = cell.v ? t(cell.v) : '';
-        if (cell.flag) td.className = 'late-flag';
-        row.appendChild(td);
-      });
-
-      const hours = cycleHours(cyc);
-      const tdH = document.createElement('td');
-      tdH.className = 'hrs';
-      tdH.textContent = hours ? fmtOtHours(hours) : '';
-      row.appendChild(tdH);
-
-      tbody.appendChild(row);
-    });
-  });
-
-  if (!anyRow) {
+  if (!rows.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.className = 'empty';
@@ -1046,43 +999,104 @@ function renderTimesheet() {
     tbody.appendChild(tr);
   }
 
+  rows.forEach(r => {
+    const row = document.createElement('tr');
+    const tdDay = document.createElement('td');
+    const dayDate = new Date(r.day + 'T00:00:00');
+    tdDay.textContent = dayDate.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+    row.appendChild(tdDay);
+
+    const t = d => d.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+    const cells = [
+      { d: r.in, flag: r.inFlag },
+      { d: r.outBreak, flag: '' },
+      { d: r.inBreak, flag: '' },
+      { d: r.out, flag: r.outFlag }
+    ];
+    cells.forEach(cell => {
+      const td = document.createElement('td');
+      td.textContent = cell.d ? t(cell.d) : '';
+      if (cell.flag) td.className = 'late-flag';
+      row.appendChild(td);
+    });
+
+    const tdH = document.createElement('td');
+    tdH.className = 'hrs';
+    tdH.textContent = r.hours ? fmtOtHours(r.hours) : '';
+    row.appendChild(tdH);
+
+    tbody.appendChild(row);
+  });
+
   table.appendChild(tbody);
   box.appendChild(table);
 }
 
-function splitCycles(evs) {
-  const cycles = [];
+function dayKeyOf(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function buildShifts(events) {
+  const shifts = [];
   let cur = null;
-  evs.forEach(p => {
-    if (p.type === 'IN') {
-      if (cur && cur.in) cycles.push(cur);
-      cur = { in: p.time.toISOString(), inFlag: p.flag || '', outBreak: null, inBreak: null, out: null, outFlag: '' };
+  events.forEach(e => {
+    const time = new Date(e.time);
+    if (e.type === 'IN') {
+      if (cur && cur.in) shifts.push(cur);
+      cur = { in: time, inFlag: e.flag || '', outBreak: null, inBreak: null, out: null, outFlag: '' };
     } else if (!cur) {
       return;
-    } else if (p.type === 'BREAK_START') {
-      if (!cur.outBreak) cur.outBreak = p.time.toISOString();
-    } else if (p.type === 'BREAK_END') {
-      cur.inBreak = p.time.toISOString();
-    } else if (p.type === 'OUT') {
-      cur.out = p.time.toISOString();
-      cur.outFlag = p.flag || '';
-      cycles.push(cur);
+    } else if (e.type === 'BREAK_START') {
+      if (!cur.outBreak) cur.outBreak = time;
+    } else if (e.type === 'BREAK_END') {
+      cur.inBreak = time;
+    } else if (e.type === 'OUT') {
+      cur.out = time;
+      cur.outFlag = e.flag || '';
+      shifts.push(cur);
       cur = null;
     }
   });
-  if (cur && cur.in) cycles.push(cur);
-  return cycles;
+  if (cur && cur.in) shifts.push(cur);
+  return shifts;
 }
 
-function cycleHours(cyc) {
-  const parse = iso => new Date(iso).getTime();
-  let workMin = 0;
-  const inMs = parse(cyc.in);
+function shiftHours(s) {
+  const inMs = s.in.getTime();
   if (!inMs) return 0;
-  if (cyc.out) workMin += (parse(cyc.out) - inMs) / 60000;
-  if (cyc.outBreak && cyc.inBreak) workMin -= (parse(cyc.inBreak) - parse(cyc.outBreak)) / 60000;
-  else if (cyc.outBreak && cyc.out) workMin -= (parse(cyc.out) - parse(cyc.outBreak)) / 60000;
-  return Math.round(workMin);
+  let work = 0;
+  if (s.out) work += s.out.getTime() - inMs;
+  if (s.outBreak && s.inBreak) work -= s.inBreak.getTime() - s.outBreak.getTime();
+  else if (s.outBreak && s.out) work -= s.out.getTime() - s.outBreak.getTime();
+  return Math.round(work / 60000);
+}
+
+function buildTimesheetRows(shifts) {
+  const rows = [];
+  shifts.forEach(s => {
+    const daysTouched = [];
+    [s.in, s.outBreak, s.inBreak, s.out].forEach(p => {
+      if (!p) return;
+      const k = dayKeyOf(p);
+      if (daysTouched.indexOf(k) === -1) daysTouched.push(k);
+    });
+    daysTouched.sort();
+
+    const lastDay = s.out ? dayKeyOf(s.out) : daysTouched[daysTouched.length - 1];
+    const hours = s.out ? shiftHours(s) : 0;
+
+    daysTouched.forEach(k => {
+      const row = { day: k, in: null, outBreak: null, inBreak: null, out: null, inFlag: '', outFlag: '', hours: 0 };
+      if (dayKeyOf(s.in) === k) { row.in = s.in; row.inFlag = s.inFlag; }
+      if (s.outBreak && dayKeyOf(s.outBreak) === k) row.outBreak = s.outBreak;
+      if (s.inBreak && dayKeyOf(s.inBreak) === k) row.inBreak = s.inBreak;
+      if (s.out && dayKeyOf(s.out) === k) { row.out = s.out; row.outFlag = s.outFlag; }
+      if (k === lastDay && hours) row.hours = hours;
+      rows.push(row);
+    });
+  });
+  rows.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  return rows;
 }
 
 function renderHome() {
