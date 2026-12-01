@@ -90,6 +90,7 @@
   table.ts td:first-child,table.ts th:first-child{text-align:left}
   table.ts .empty{color:var(--muted);text-align:left;padding:10px 6px;border-top:1px solid var(--line)}
   table.ts .hrs{font-weight:700}
+  table.ts td.late-flag{font-weight:700;color:var(--red)}
   ul{list-style:none;padding:0;margin:8px 0 0}
   li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
   li:first-child{border-top:0}
@@ -246,14 +247,14 @@
       <div id="locSub" class="small" style="margin-top:6px"></div>
     </div>
     <div class="card">
-      <h2 id="t-recentHeading">Timesheet</h2>
+      <h2 id="t-recentHeading">Timesheet (Last 7 days)</h2>
       <div class="table-wrap" id="timesheetBox"></div>
     </div>
   </section>
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.6</div>
+  <div id="version">Version: 1.1.7</div>
 </footer>
   
 </main>
@@ -354,7 +355,7 @@ const I18N = {
     distFrom: (d, s, r) => `${d} m from ${s} (allowed ${r} m). `,
     gpsAcc: acc => `GPS accuracy about ${acc} m`,
     gpsWeak: ' - too weak, move to an open area.',
-    recentHeading: 'Timesheet',
+    recentHeading: 'Timesheet (Last 7 days)',
     timesheetEmpty: 'No records for the last 7 days.',
     noPunches: 'No punches yet.',
     punchLabel: { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Start break', BREAK_END: 'End break' },
@@ -440,7 +441,7 @@ const I18N = {
     distFrom: (d, s, r) => `${d} m dari ${s} (had ${r} m). `,
     gpsAcc: acc => `Ketepatan GPS sekitar ${acc} m`,
     gpsWeak: ' - terlalu lemah, bergerak ke kawasan terbuka.',
-    recentHeading: 'Jadual Waktu',
+    recentHeading: 'Jadual Waktu (7 hari lepas)',
     timesheetEmpty: 'Tiada rekod untuk 7 hari lepas.',
     noPunches: 'Tiada rekod lagi.',
     punchLabel: { IN: 'Log masuk', OUT: 'Log keluar', BREAK_START: 'Mula rehat', BREAK_END: 'Tamat rehat' },
@@ -975,7 +976,7 @@ function renderTimesheet() {
   events.forEach(e => {
     const d = new Date(e.time);
     const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    (byDay[key] = byDay[key] || []).push({ type: e.type, time: new Date(e.time) });
+    (byDay[key] = byDay[key] || []).push({ type: e.type, time: new Date(e.time), flag: e.flag || '' });
   });
   Object.keys(byDay).forEach(k => { byDay[k].sort((a, b) => a.time - b.time); });
 
@@ -995,7 +996,8 @@ function renderTimesheet() {
   const tbody = document.createElement('tbody');
   let anyRow = false;
 
-  days.forEach(dayStr => {
+  const sortedDays = days.slice().sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  sortedDays.forEach(dayStr => {
     const evs = byDay[dayStr] || [];
     if (!evs.length) return;
 
@@ -1011,10 +1013,16 @@ function renderTimesheet() {
       row.appendChild(tdDay);
 
       const t = iso => new Date(iso).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
-      const cells = [cyc.in, cyc.outBreak, cyc.inBreak, cyc.out].map(v => v ? t(v) : '');
-      cells.forEach(v => {
+      const cells = [
+        { v: cyc.in, flag: cyc.inFlag },
+        { v: cyc.outBreak, flag: '' },
+        { v: cyc.inBreak, flag: '' },
+        { v: cyc.out, flag: cyc.outFlag }
+      ];
+      cells.forEach(cell => {
         const td = document.createElement('td');
-        td.textContent = v;
+        td.textContent = cell.v ? t(cell.v) : '';
+        if (cell.flag) td.className = 'late-flag';
         row.appendChild(td);
       });
 
@@ -1048,7 +1056,7 @@ function splitCycles(evs) {
   evs.forEach(p => {
     if (p.type === 'IN') {
       if (cur && cur.in) cycles.push(cur);
-      cur = { in: p.time.toISOString(), outBreak: null, inBreak: null, out: null };
+      cur = { in: p.time.toISOString(), inFlag: p.flag || '', outBreak: null, inBreak: null, out: null, outFlag: '' };
     } else if (!cur) {
       return;
     } else if (p.type === 'BREAK_START') {
@@ -1057,6 +1065,7 @@ function splitCycles(evs) {
       cur.inBreak = p.time.toISOString();
     } else if (p.type === 'OUT') {
       cur.out = p.time.toISOString();
+      cur.outFlag = p.flag || '';
       cycles.push(cur);
       cur = null;
     }
