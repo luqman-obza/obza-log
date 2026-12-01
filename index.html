@@ -83,6 +83,13 @@
   .dot.ok,.dot.bad{animation:blink 1.2s ease-in-out infinite}
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
   .small{font-size:13px;color:var(--muted)}
+  .table-wrap{overflow-x:auto}
+  table.ts{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  table.ts th,table.ts td{padding:7px 6px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
+  table.ts th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+  table.ts td:first-child,table.ts th:first-child{text-align:left}
+  table.ts .empty{color:var(--muted);text-align:left;padding:10px 6px;border-top:1px solid var(--line)}
+  table.ts .hrs{font-weight:700}
   ul{list-style:none;padding:0;margin:8px 0 0}
   li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
   li:first-child{border-top:0}
@@ -239,17 +246,18 @@
       <div id="locSub" class="small" style="margin-top:6px"></div>
     </div>
     <div class="card">
-      <h2 id="t-recentHeading">Recent</h2>
-      <ul id="recent"></ul>
+      <h2 id="t-recentHeading">Timesheet</h2>
+      <div class="table-wrap" id="timesheetBox"></div>
     </div>
   </section>
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.3</div>
+  <div id="version">Version: 1.1.5</div>
 </footer>
   
 </main>
+
 
 <!-- Floating Controls: MY/EN Language Toggle + Dark/Light Theme Toggle -->
 <div class="fab-group">
@@ -346,7 +354,8 @@ const I18N = {
     distFrom: (d, s, r) => `${d} m from ${s} (allowed ${r} m). `,
     gpsAcc: acc => `GPS accuracy about ${acc} m`,
     gpsWeak: ' - too weak, move to an open area.',
-    recentHeading: 'Recent',
+    recentHeading: 'Timesheet',
+    timesheetEmpty: 'No records for the last 7 days.',
     noPunches: 'No punches yet.',
     punchLabel: { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Start break', BREAK_END: 'End break' },
     lateBadge: 'Late',
@@ -431,7 +440,8 @@ const I18N = {
     distFrom: (d, s, r) => `${d} m dari ${s} (had ${r} m). `,
     gpsAcc: acc => `Ketepatan GPS sekitar ${acc} m`,
     gpsWeak: ' - terlalu lemah, bergerak ke kawasan terbuka.',
-    recentHeading: 'Terkini',
+    recentHeading: 'Jadual Waktu',
+    timesheetEmpty: 'Tiada rekod untuk 7 hari lepas.',
     noPunches: 'Tiada rekod lagi.',
     punchLabel: { IN: 'Log masuk', OUT: 'Log keluar', BREAK_START: 'Mula rehat', BREAK_END: 'Tamat rehat' },
     lateBadge: 'Lewat',
@@ -478,6 +488,7 @@ const S = {
   lang: 'en', view: 'login',
   id: '', ic: '', name: '', designation: '', competencies: [], isSuperuser: false, sites: [], state: 'out', since: null, breakSince: null, recent: [],
   today: { workedMin: 0, breakMin: 0 }, todayWarnings: [], todayAt: 0, otHours: 8, breakDeducted: true, breakFace: true,
+  timesheet: { days: [], events: [] },
   clockInLimit: '08:00', clockOutLimit: '17:00',
   maxAcc: 100, coords: null, watchId: null, busy: false,
   cancelCam: null, triggerSnap: null, resolvePreview: null, ticker: null
@@ -956,6 +967,100 @@ function renderToday() {
   $('otNote').textContent = S.breakDeducted ? L.otNoteDeducted(S.otHours) : L.otNoteIncluded(S.otHours);
 }
 
+function renderTimesheet() {
+  const L = tr();
+  const box = $('timesheetBox');
+  box.textContent = '';
+  const days = S.timesheet.days || [];
+  const events = S.timesheet.events || [];
+
+  const byDay = {};
+  events.forEach(e => {
+    const d = new Date(e.time);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    (byDay[key] = byDay[key] || []).push({ type: e.type, time: new Date(e.time) });
+  });
+  Object.keys(byDay).forEach(k => { byDay[k].sort((a, b) => a.time - b.time); });
+
+  const table = document.createElement('table');
+  table.className = 'ts';
+
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  ['', 'In', 'Out (Break)', 'In (Break)', 'Out', 'Hours'].forEach(h => {
+    const th = document.createElement('th');
+    th.textContent = h;
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  let anyRow = false;
+
+  days.forEach(dayStr => {
+    const evs = byDay[dayStr] || [];
+    if (!evs.length) return;
+    anyRow = true;
+
+    const dayDate = new Date(dayStr + 'T00:00:00');
+    const dayLabel = dayDate.toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    const row = document.createElement('tr');
+    const tdDay = document.createElement('td');
+    tdDay.textContent = dayLabel;
+    row.appendChild(tdDay);
+
+    let inT = '', outBreak = '', inBreak = '', outT = '';
+    evs.forEach(p => {
+      const t = p.time.toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+      if (p.type === 'IN' && !inT) inT = t;
+      else if (p.type === 'BREAK_START') outBreak = t;
+      else if (p.type === 'BREAK_END') inBreak = t;
+      else if (p.type === 'OUT') outT = t;
+    });
+
+    [inT, outBreak, inBreak, outT].forEach(v => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      row.appendChild(td);
+    });
+
+    const hours = calcDayHours(evs);
+    const tdH = document.createElement('td');
+    tdH.className = 'hrs';
+    tdH.textContent = hours ? fmtOtHours(hours) : '';
+    row.appendChild(tdH);
+
+    tbody.appendChild(row);
+  });
+
+  if (!anyRow) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.className = 'empty';
+    td.colSpan = 6;
+    td.textContent = L.timesheetEmpty;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  table.appendChild(tbody);
+  box.appendChild(table);
+}
+
+function calcDayHours(evs) {
+  let workMin = 0, cur = null, breakStart = null;
+  evs.forEach(p => {
+    if (p.type === 'IN') { cur = p.time.getTime(); breakStart = null; }
+    else if (cur === null) return;
+    else if (p.type === 'BREAK_START') { if (breakStart === null) breakStart = p.time.getTime(); }
+    else if (p.type === 'BREAK_END') { if (breakStart !== null) { workMin -= (p.time.getTime() - breakStart) / 60000; breakStart = null; } }
+    else if (p.type === 'OUT') { workMin += (p.time.getTime() - cur) / 60000; cur = null; breakStart = null; }
+  });
+  return Math.round(workMin);
+}
+
 function renderHome() {
   const L = tr();
   $('hName').textContent = S.name;
@@ -1008,29 +1113,7 @@ function renderHome() {
 
   renderStatus();
 
-  const ul = $('recent');
-  ul.textContent = '';
-  if (!S.recent.length) {
-    const li = document.createElement('li');
-    li.textContent = L.noPunches;
-    ul.appendChild(li);
-  }
-  S.recent.forEach(p => {
-    const li = document.createElement('li');
-    const left = document.createElement('span');
-    left.textContent = L.punchLabel[p.type] || p.type;
-    if (p.flag) {
-      const badge = document.createElement('span');
-      badge.className = 'flag-tag';
-      badge.textContent = p.flag.indexOf('LATE') > -1 ? L.lateBadge : L.earlyBadge;
-      left.appendChild(badge);
-    }
-    const right = document.createElement('span');
-    right.className = 'small';
-    right.textContent = fmtDay(p.time) + ', ' + fmtTime(p.time);
-    li.append(left, right);
-    ul.appendChild(li);
-  });
+  renderTimesheet();
   renderLoc();
 }
 
@@ -1059,6 +1142,15 @@ function goHome() {
   saveSession();
   show('home'); renderHome(); startGps();
   clearInterval(S.ticker); S.ticker = setInterval(renderStatus, 30000);
+  loadTimesheet();
+}
+
+async function loadTimesheet() {
+  try {
+    const r = await api('timesheet', { workerId: S.id, ic: S.ic });
+    S.timesheet = { days: r.days || [], events: r.events || [] };
+    if (S.view === 'home') renderTimesheet();
+  } catch (e) { /* non-fatal */ }
 }
 function goEnroll() {
   stopGps(); show('enroll');
@@ -1172,6 +1264,7 @@ async function doPunch(type) {
     const r = await api('punch', payload);
     applyProfile(r);
     renderHome();
+    loadTimesheet();
 
     let msg = L.toastAt(L.punchLabel[type], fmtTime(r.time));
     if (type === 'BREAK_END' && breakStart) {
