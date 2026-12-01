@@ -90,6 +90,7 @@
   table.ts td:first-child,table.ts th:first-child{text-align:left}
   table.ts .empty{color:var(--muted);text-align:left;padding:10px 6px;border-top:1px solid var(--line)}
   table.ts .hrs{font-weight:700}
+  table.ts td.ot{font-weight:700;color:var(--amber)}
   table.ts td.late-flag{font-weight:700;color:var(--red)}
   ul{list-style:none;padding:0;margin:8px 0 0}
   li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
@@ -247,14 +248,19 @@
       <div id="locSub" class="small" style="margin-top:6px"></div>
     </div>
     <div class="card">
-      <h2 id="t-recentHeading">Timesheet (Last 7 days)</h2>
+      <div class="row">
+        <h2 id="t-recentHeading" style="margin:0">Timesheet</h2>
+        <button id="refreshTimesheetBtn" class="orange-btn sm" type="button" title="Refresh">
+          <i class="fa-solid fa-rotate"></i> <span id="t-refresh">Refresh</span>
+        </button>
+      </div>
       <div class="table-wrap" id="timesheetBox"></div>
     </div>
   </section>
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.1.9</div>
+  <div id="version">Version: 1.2.0</div>
 </footer>
   
 </main>
@@ -358,6 +364,8 @@ const I18N = {
     gpsWeak: ' - too weak, move to an open area.',
     recentHeading: 'Timesheet (Last 7 days)',
     timesheetEmpty: 'No records for the last 7 days.',
+    refresh: 'Refresh',
+    otHeader: 'OT',
     noPunches: 'No punches yet.',
     punchLabel: { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Start break', BREAK_END: 'End break' },
     lateBadge: 'Late',
@@ -445,6 +453,8 @@ const I18N = {
     gpsWeak: ' - terlalu lemah, bergerak ke kawasan terbuka.',
     recentHeading: 'Jadual Waktu (7 hari lepas)',
     timesheetEmpty: 'Tiada rekod untuk 7 hari lepas.',
+    refresh: 'Muat Semula',
+    otHeader: 'OT',
     noPunches: 'Tiada rekod lagi.',
     punchLabel: { IN: 'Log masuk', OUT: 'Log keluar', BREAK_START: 'Mula rehat', BREAK_END: 'Tamat rehat' },
     lateBadge: 'Lewat',
@@ -570,6 +580,7 @@ function applyLanguage(lang) {
   $('t-lblBreaks').textContent = L.lblBreaks;
   $('t-lblOvertime').textContent = L.lblOvertime;
   $('t-recentHeading').textContent = L.recentHeading;
+  $('t-refresh').textContent = L.refresh;
   $('t-snapSelfie').textContent = L.snapSelfie;
   $('t-usePhoto').textContent = L.usePhoto;
   $('t-retake').textContent = L.retake;
@@ -989,7 +1000,7 @@ function renderTimesheet() {
 
   const thead = document.createElement('thead');
   const hr = document.createElement('tr');
-  ['', 'In', 'Out (Break)', 'In (Break)', 'Out', 'Hours'].forEach(h => {
+  ['', 'In', 'Out (Break)', 'In (Break)', 'Out', 'Hours', L.otHeader].forEach(h => {
     const th = document.createElement('th');
     th.textContent = h;
     hr.appendChild(th);
@@ -1003,7 +1014,7 @@ function renderTimesheet() {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.className = 'empty';
-    td.colSpan = 6;
+    td.colSpan = 7;
     td.textContent = L.timesheetEmpty;
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -1034,6 +1045,11 @@ function renderTimesheet() {
     tdH.className = 'hrs';
     tdH.textContent = r.hours ? fmtOtHours(r.hours) : '';
     row.appendChild(tdH);
+
+    const tdOt = document.createElement('td');
+    tdOt.className = 'ot';
+    tdOt.textContent = r.ot ? fmtOtHours(r.ot) : '';
+    row.appendChild(tdOt);
 
     tbody.appendChild(row);
   });
@@ -1094,18 +1110,24 @@ function buildTimesheetRows(shifts) {
 
     const lastDay = s.out ? dayKeyOf(s.out) : daysTouched[daysTouched.length - 1];
     const hours = s.out ? shiftHours(s) : 0;
+    const ot = hours ? Math.max(0, hours - Math.round(S.otHours * 60)) : 0;
 
     daysTouched.forEach(k => {
-      const row = { day: k, in: null, outBreak: null, inBreak: null, out: null, inFlag: '', outFlag: '', hours: 0 };
+      const row = { day: k, in: null, outBreak: null, inBreak: null, out: null, inFlag: '', outFlag: '', hours: 0, ot: 0 };
       if (dayKeyOf(s.in) === k) { row.in = s.in; row.inFlag = s.inFlag; }
       if (s.outBreak && dayKeyOf(s.outBreak) === k) row.outBreak = s.outBreak;
       if (s.inBreak && dayKeyOf(s.inBreak) === k) row.inBreak = s.inBreak;
       if (s.out && dayKeyOf(s.out) === k) { row.out = s.out; row.outFlag = s.outFlag; }
-      if (k === lastDay && hours) row.hours = hours;
+      if (k === lastDay && hours) { row.hours = hours; row.ot = ot; }
       rows.push(row);
     });
   });
-  rows.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+  rows.sort((a, b) => {
+    if (a.day !== b.day) return a.day < b.day ? 1 : -1;
+    const ai = a.in ? a.in.getTime() : 0;
+    const bi = b.in ? b.in.getTime() : 0;
+    return bi - ai;
+  });
   return rows;
 }
 
@@ -1368,6 +1390,7 @@ $('enrollOut').onclick = logout;
 $('logout').onclick = logout;
 $('punchBtn').onclick = onMainButton;
 $('breakBtn').onclick = () => doPunch('BREAK_START');
+$('refreshTimesheetBtn').onclick = () => { loadTimesheet(); };
 $('testBtn').onclick = deviceCheck;
 $('themeBtn').onclick = toggleTheme;
 $('langBtn').onclick = toggleLanguage;
