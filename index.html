@@ -90,8 +90,22 @@
   table.ts td:first-child,table.ts th:first-child{text-align:left}
   table.ts .empty{color:var(--muted);text-align:left;padding:10px 6px;border-top:1px solid var(--line)}
   table.ts .hrs{font-weight:700}
+  table.ts .hrs.penalty{color:var(--red)}
+  table.ts .hrs.penalty i{font-size:11px}
   table.ts td.ot{font-weight:700;color:var(--amber)}
   table.ts td.late-flag{font-weight:700;color:var(--red)}
+  .cal-nav{width:34px;height:34px;padding:0;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);font-size:14px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+  .cal-dow{font-size:10px;font-weight:700;color:var(--muted);text-align:center;text-transform:uppercase;padding:4px 0}
+  .cal-cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:13px;color:var(--text);border:1px solid transparent}
+  .cal-cell.empty{border:0}
+  .cal-cell.has{background:color-mix(in srgb,var(--blue-btn) 16%,transparent);color:var(--blue-btn);font-weight:700;cursor:pointer;border-color:color-mix(in srgb,var(--blue-btn) 35%,transparent)}
+  .cal-cell.has::after{content:'';position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--blue-btn)}
+  .cal-cell.today{outline:2px solid var(--green);outline-offset:-2px}
+  .cal-cell.sel{background:var(--blue-btn);color:#fff}
+  .cal-cell.sel::after{background:#fff}
+  .cal-details{margin-top:10px;line-height:1.7}
+  .cal-details .cd-row{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0}
   ul{list-style:none;padding:0;margin:8px 0 0}
   li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
   li:first-child{border-top:0}
@@ -132,6 +146,12 @@
            border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;font-weight:700}
   #langBtn{width:auto;padding:0 14px;gap:6px}
   #themeBtn{width:46px;font-size:18px}
+  .a2hs{position:fixed;left:12px;right:12px;bottom:76px;max-width:416px;margin:0 auto;background:var(--card);
+        border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;z-index:35}
+  .a2hs-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .a2hs-x{width:30px;height:30px;min-width:30px;padding:0;border-radius:8px;background:transparent;border:1px solid var(--line);
+          color:var(--muted);font-size:18px;line-height:1}
+  .a2hs .small{margin-top:6px}
 
   /* four-digit PIN field */
   .nric{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;text-align:center;
@@ -256,24 +276,63 @@
       </div>
       <div class="table-wrap" id="timesheetBox"></div>
     </div>
+
+    <div class="card">
+      <div class="row">
+        <button id="calPrev" class="cal-nav" type="button" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+        <h2 id="calMonth" style="margin:0;text-align:center;flex:1">Month</h2>
+        <button id="calNext" class="cal-nav" type="button" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="calDetails" class="cal-details small"></div>
+    </div>
   </section>
   
 <footer id="footer">
   <div>&copy; 2026 Obza Services Sdn Bhd.</div>
-  <div id="version">Version: 1.2.0</div>
+  <div id="version">Version: 1.2.2</div>
 </footer>
   
 </main>
 
 
-<!-- Floating Controls: MY/EN Language Toggle + Dark/Light Theme Toggle -->
+<!-- Floating Controls: Install App + MY/EN Language Toggle + Dark/Light Theme Toggle -->
 <div class="fab-group">
+  <button id="installBtn" class="fab-btn" type="button" hidden aria-label="Add to home screen" title="Add to home screen">
+    <i class="fa-solid fa-arrow-down-to-bracket"></i>
+  </button>
   <button id="langBtn" class="fab-btn" type="button" aria-label="Switch language" title="Switch language (EN / MY)">
     <i class="fa-solid fa-language"></i> <span id="langLabel">EN</span>
   </button>
   <button id="themeBtn" class="fab-btn" type="button" aria-label="Switch to dark mode" title="Light / dark mode">
     <i class="fa-solid fa-moon"></i>
   </button>
+</div>
+
+<!-- ADD TO HOME SCREEN banner -->
+<div id="a2hs-banner" class="a2hs" hidden>
+  <div class="a2hs-head">
+    <strong id="a2hs-title">Install Obza Log</strong>
+    <button id="a2hs-dismiss-btn" class="a2hs-x" type="button" aria-label="Dismiss">&times;</button>
+  </div>
+  <!-- Android / Chrome content -->
+  <div id="android-prompt" hidden>
+    <div class="small" id="a2hs-android-text">Add this app to your home screen for quick access.</div>
+    <button id="a2hs-install-btn" type="button" style="margin-top:10px"><i class="fa-solid fa-arrow-down-to-bracket"></i> <span id="a2hs-install-label">Install</span></button>
+  </div>
+  <!-- iOS Safari content -->
+  <div id="ios-prompt" hidden>
+    <div class="small" id="a2hs-ios-text">Tap the Share button, then choose "Add to Home Screen".</div>
+  </div>
+</div>
+
+<!-- ADD TO HOME SCREEN (iOS instructions) -->
+<div id="installHelp" class="overlay" hidden>
+  <h2 id="installHelpTitle" style="margin:0">Add to Home Screen</h2>
+  <div class="card" style="max-width:340px;text-align:left;color:var(--text);background:var(--card)">
+    <ol id="installHelpSteps" style="margin:0;padding-left:20px;line-height:1.9"></ol>
+  </div>
+  <button class="ghost" id="installHelpClose" type="button"><i class="fa-solid fa-xmark"></i> <span id="installHelpCloseText">Close</span></button>
 </div>
 
 <!-- CAMERA + PHOTO PREVIEW -->
@@ -366,6 +425,7 @@ const I18N = {
     timesheetEmpty: 'No records for the last 7 days.',
     refresh: 'Refresh',
     otHeader: 'OT',
+    breakPenaltyTip: h => `Break in/out missing: -${h}h penalty`,
     noPunches: 'No punches yet.',
     punchLabel: { IN: 'Clock in', OUT: 'Clock out', BREAK_START: 'Start break', BREAK_END: 'End break' },
     lateBadge: 'Late',
@@ -401,7 +461,24 @@ const I18N = {
     gpsOk: acc => `GPS: OK (accuracy about ${acc} m)`,
     runAppsScript: 'Running from: Apps Script',
     runExternal: 'Running from: external hosting',
-    errCancelled: 'Cancelled.'
+    errCancelled: 'Cancelled.',
+    installTitle: 'Add to Home Screen',
+    installClose: 'Close',
+    a2hsTitle: 'Install Obza Log',
+    a2hsAndroidText: 'Add this app to your home screen for quick access.',
+    a2hsIosText: 'Tap the Share button, then choose "Add to Home Screen".',
+    a2hsInstall: 'Install',
+    installStepsIOS: [
+      'Open this page in Safari.',
+      'Tap the Share button (the square with an up arrow).',
+      'Scroll down and tap "Add to Home Screen".',
+      'Tap "Add" in the top-right corner.'
+    ],
+    installStepsAndroid: [
+      'Open the browser menu (the three dots).',
+      'Tap "Add to Home screen" or "Install app".',
+      'Confirm to place Obza Log on your home screen.'
+    ]
   },
   my: {
     loginTitle: 'Log Masuk Kerja',
@@ -453,7 +530,9 @@ const I18N = {
     gpsWeak: ' - terlalu lemah, bergerak ke kawasan terbuka.',
     recentHeading: 'Jadual Waktu (7 hari lepas)',
     timesheetEmpty: 'Tiada rekod untuk 7 hari lepas.',
+    refresh: 'Muat Semula',
     otHeader: 'OT',
+    breakPenaltyTip: h => `Rehat masuk/keluar tiada: penalti -${h}j`,
     noPunches: 'Tiada rekod lagi.',
     punchLabel: { IN: 'Log masuk', OUT: 'Log keluar', BREAK_START: 'Mula rehat', BREAK_END: 'Tamat rehat' },
     lateBadge: 'Lewat',
@@ -489,7 +568,24 @@ const I18N = {
     gpsOk: acc => `GPS: OK (ketepatan sekitar ${acc} m)`,
     runAppsScript: 'Dijalankan dari: Apps Script',
     runExternal: 'Dijalankan dari: hos luaran',
-    errCancelled: 'Dibatalkan.'
+    errCancelled: 'Dibatalkan.',
+    installTitle: 'Tambah ke Skrin Utama',
+    installClose: 'Tutup',
+    a2hsTitle: 'Pasang Obza Log',
+    a2hsAndroidText: 'Tambah aplikasi ini ke skrin utama untuk akses pantas.',
+    a2hsIosText: 'Tekan butang Kongsi, kemudian pilih "Tambah ke Skrin Utama".',
+    a2hsInstall: 'Pasang',
+    installStepsIOS: [
+      'Buka halaman ini dalam Safari.',
+      'Tekan butang Kongsi (petak dengan anak panah ke atas).',
+      'Tatal ke bawah dan tekan "Tambah ke Skrin Utama".',
+      'Tekan "Tambah" di penjuru atas kanan.'
+    ],
+    installStepsAndroid: [
+      'Buka menu pelayar (tiga titik).',
+      'Tekan "Tambah ke skrin utama" atau "Pasang aplikasi".',
+      'Sahkan untuk meletakkan Obza Log pada skrin utama anda.'
+    ]
   }
 };
 
@@ -499,8 +595,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const S = {
   lang: 'en', view: 'login',
   id: '', ic: '', name: '', designation: '', competencies: [], isSuperuser: false, sites: [], state: 'out', since: null, breakSince: null, recent: [],
-  today: { workedMin: 0, breakMin: 0 }, todayWarnings: [], todayAt: 0, otHours: 8, breakDeducted: true, breakFace: true,
+  today: { workedMin: 0, breakMin: 0 }, todayWarnings: [], todayAt: 0, otHours: 8, breakDeducted: true, breakFace: true, breakPenaltyHours: 3,
   timesheet: { days: [], events: [] },
+  cal: { month: '', days: {}, selected: null },
   clockInLimit: '08:00', clockOutLimit: '17:00',
   maxAcc: 100, coords: null, watchId: null, busy: false,
   cancelCam: null, triggerSnap: null, resolvePreview: null, ticker: null
@@ -583,6 +680,7 @@ function applyLanguage(lang) {
   $('t-usePhoto').textContent = L.usePhoto;
   $('t-retake').textContent = L.retake;
   $('t-cancel').textContent = L.cancel;
+  if (!$('a2hs-banner').hidden) updateA2hsTexts();
 
   if (S.view === 'confirm' && C.list[C.i]) showCandidate();
   if (S.view === 'enroll') $('enrollHello').textContent = L.enrollHello(S.name);
@@ -607,6 +705,103 @@ function toggleTheme() {
   const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   applyTheme(next);
   try { localStorage.setItem('theme', next); } catch (e) {}
+}
+
+/* ===================== Add to Home Screen (iOS / Android / web) ===================== */
+let installPrompt = null;
+const A2HS_KEY = 'a2hs_dismissed_at';
+const A2HS_DISMISS_DAYS = 14;
+
+const isStandalone = () =>
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+  window.navigator.standalone === true;
+const isIOS = () =>
+  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+
+function isA2hsDismissed() {
+  try {
+    const at = localStorage.getItem(A2HS_KEY);
+    if (!at) return false;
+    const days = (Date.now() - parseInt(at, 10)) / 86400000;
+    return days < A2HS_DISMISS_DAYS;
+  } catch (e) { return false; }
+}
+
+function updateA2hsTexts() {
+  const L = tr();
+  $('a2hs-title').textContent = L.a2hsTitle;
+  $('a2hs-android-text').textContent = L.a2hsAndroidText;
+  $('a2hs-ios-text').textContent = L.a2hsIosText;
+  $('a2hs-install-label').textContent = L.a2hsInstall;
+}
+
+function showA2hsBanner(kind) {
+  if (isStandalone() || isA2hsDismissed()) return;
+  updateA2hsTexts();
+  $('android-prompt').hidden = kind !== 'android';
+  $('ios-prompt').hidden = kind !== 'ios';
+  $('a2hs-banner').hidden = false;
+}
+
+function hideA2hsBanner() { $('a2hs-banner').hidden = true; }
+
+function initA2hs() {
+  refreshInstallBtn();
+  if (isStandalone() || isA2hsDismissed()) return;
+  if (isIOS() && isSafari()) showA2hsBanner('ios');
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('installBtn').hidden = false;
+  showA2hsBanner('android');
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('installBtn').hidden = true;
+  hideA2hsBanner();
+});
+
+function refreshInstallBtn() {
+  const show = !isStandalone() && (!!installPrompt || isIOS());
+  $('installBtn').hidden = !show;
+}
+
+function showInstallHelp() {
+  const L = tr();
+  const steps = isIOS() ? L.installStepsIOS : L.installStepsAndroid;
+  $('installHelpTitle').textContent = L.installTitle;
+  $('installHelpCloseText').textContent = L.installClose;
+  const ol = $('installHelpSteps');
+  ol.textContent = '';
+  steps.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = s;
+    ol.appendChild(li);
+  });
+  $('installHelp').hidden = false;
+}
+
+async function doInstall() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    let outcome = 'dismissed';
+    try { ({ outcome } = await installPrompt.userChoice); } catch (e) {}
+    installPrompt = null;
+    if (outcome === 'accepted') hideA2hsBanner();
+    refreshInstallBtn();
+  } else {
+    showInstallHelp();
+  }
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 /* ===================== Four-digit PIN field ===================== */
@@ -960,6 +1155,7 @@ function applyProfile(r) {
   if (typeof r.otHours === 'number') S.otHours = r.otHours;
   if (r.breakDeducted !== undefined) S.breakDeducted = !!r.breakDeducted;
   if (r.breakFace !== undefined) S.breakFace = !!r.breakFace;
+  if (r.breakPenaltyHours !== undefined) S.breakPenaltyHours = Number(r.breakPenaltyHours) || 0;
   if (r.clockInLimit !== undefined) S.clockInLimit = r.clockInLimit;
   if (r.clockOutLimit !== undefined) S.clockOutLimit = r.clockOutLimit;
 }
@@ -981,7 +1177,9 @@ function renderToday() {
   $('stOt').className = 'statv' + (t.ot > 0 ? ' ot' : '');
   $('otBadge').hidden = t.ot <= 0;
   $('otBadge').textContent = L.otBadge(S.otHours);
-  $('otNote').textContent = S.breakDeducted ? L.otNoteDeducted(S.otHours) : L.otNoteIncluded(S.otHours);
+  let note = S.breakDeducted ? L.otNoteDeducted(S.otHours) : L.otNoteIncluded(S.otHours);
+  if (S.today.penaltyMin > 0) note += ' ' + L.breakPenaltyTip(S.breakPenaltyHours);
+  $('otNote').textContent = note;
 }
 
 function renderTimesheet() {
@@ -1042,6 +1240,14 @@ function renderTimesheet() {
     const tdH = document.createElement('td');
     tdH.className = 'hrs';
     tdH.textContent = r.hours ? fmtOtHours(r.hours) : '';
+    if (r.breakPenalty) {
+      tdH.classList.add('penalty');
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-triangle-exclamation';
+      icon.title = tr().breakPenaltyTip(S.breakPenaltyHours);
+      tdH.appendChild(document.createTextNode(' '));
+      tdH.appendChild(icon);
+    }
     row.appendChild(tdH);
 
     const tdOt = document.createElement('td');
@@ -1067,12 +1273,13 @@ function buildShifts(events) {
     const time = new Date(e.time);
     if (e.type === 'IN') {
       if (cur && cur.in) shifts.push(cur);
-      cur = { in: time, inFlag: e.flag || '', outBreak: null, inBreak: null, out: null, outFlag: '' };
+      cur = { in: time, inFlag: e.flag || '', outBreak: null, inBreak: null, out: null, outFlag: '', breakDone: false };
     } else if (!cur) {
       return;
     } else if (e.type === 'BREAK_START') {
-      if (!cur.outBreak) cur.outBreak = time;
+      cur.outBreak = time;
     } else if (e.type === 'BREAK_END') {
+      if (cur.outBreak) cur.breakDone = true;
       cur.inBreak = time;
     } else if (e.type === 'OUT') {
       cur.out = time;
@@ -1087,12 +1294,13 @@ function buildShifts(events) {
 
 function shiftHours(s) {
   const inMs = s.in.getTime();
-  if (!inMs) return 0;
-  let work = 0;
-  if (s.out) work += s.out.getTime() - inMs;
-  if (s.outBreak && s.inBreak) work -= s.inBreak.getTime() - s.outBreak.getTime();
-  else if (s.outBreak && s.out) work -= s.out.getTime() - s.outBreak.getTime();
-  return Math.round(work / 60000);
+  if (!inMs || !s.out) return 0;
+  const total = s.out.getTime() - inMs;
+  let brk = 0;
+  if (s.breakDone && s.outBreak && s.inBreak) brk = s.inBreak.getTime() - s.outBreak.getTime();
+  let min = Math.round((total - brk) / 60000);
+  if (!s.breakDone && S.breakPenaltyHours > 0) min = Math.max(0, min - Math.round(S.breakPenaltyHours * 60));
+  return min;
 }
 
 function buildTimesheetRows(shifts) {
@@ -1111,12 +1319,12 @@ function buildTimesheetRows(shifts) {
     const ot = hours ? Math.max(0, hours - Math.round(S.otHours * 60)) : 0;
 
     daysTouched.forEach(k => {
-      const row = { day: k, in: null, outBreak: null, inBreak: null, out: null, inFlag: '', outFlag: '', hours: 0, ot: 0 };
+      const row = { day: k, in: null, outBreak: null, inBreak: null, out: null, inFlag: '', outFlag: '', hours: 0, ot: 0, breakPenalty: false };
       if (dayKeyOf(s.in) === k) { row.in = s.in; row.inFlag = s.inFlag; }
       if (s.outBreak && dayKeyOf(s.outBreak) === k) row.outBreak = s.outBreak;
       if (s.inBreak && dayKeyOf(s.inBreak) === k) row.inBreak = s.inBreak;
       if (s.out && dayKeyOf(s.out) === k) { row.out = s.out; row.outFlag = s.outFlag; }
-      if (k === lastDay && hours) { row.hours = hours; row.ot = ot; }
+      if (k === lastDay && hours) { row.hours = hours; row.ot = ot; row.breakPenalty = !s.breakDone && S.breakPenaltyHours > 0; }
       rows.push(row);
     });
   });
@@ -1211,6 +1419,19 @@ function goHome() {
   show('home'); renderHome(); startGps();
   clearInterval(S.ticker); S.ticker = setInterval(renderStatus, 30000);
   loadTimesheet();
+  loadMonth(S.cal.month || currentMonthKey());
+}
+
+function currentMonthKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function shiftMonth(delta) {
+  const month = S.cal.month || currentMonthKey();
+  const parts = month.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1 + delta, 1);
+  loadMonth(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
 }
 
 async function loadTimesheet() {
@@ -1219,6 +1440,70 @@ async function loadTimesheet() {
     S.timesheet = { days: r.days || [], events: r.events || [] };
     if (S.view === 'home') renderTimesheet();
   } catch (e) { /* non-fatal */ }
+}
+
+async function loadMonth(month) {
+  try {
+    const r = await api('monthLog', { workerId: S.id, ic: S.ic, month });
+    S.cal.month = r.month;
+    S.cal.days = r.days || {};
+    S.cal.selected = null;
+    if (S.view === 'home') renderCalendar();
+  } catch (e) { /* non-fatal */ }
+}
+
+function renderCalendar() {
+  const L = tr();
+  const month = S.cal.month || currentMonthKey();
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const startDow = first.getDay();
+  const todayKey = dayKeyOf(new Date());
+
+  $('calMonth').textContent = first.toLocaleDateString('en-MY', { month: 'long', year: 'numeric' });
+
+  const grid = $('calGrid');
+  grid.textContent = '';
+  ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+  for (let i = 0; i < startDow; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-cell empty';
+    grid.appendChild(el);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const el = document.createElement('div');
+    el.className = 'cal-cell';
+    el.textContent = day;
+    if (S.cal.days[key] && S.cal.days[key].length) {
+      el.classList.add('has');
+      el.onclick = () => { S.cal.selected = (S.cal.selected === key ? null : key); renderCalendar(); };
+    }
+    if (key === todayKey) el.classList.add('today');
+    if (key === S.cal.selected) el.classList.add('sel');
+    grid.appendChild(el);
+  }
+
+  const det = $('calDetails');
+  det.textContent = '';
+  if (S.cal.selected && S.cal.days[S.cal.selected]) {
+    S.cal.days[S.cal.selected].forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'cd-row';
+      const left = document.createElement('span');
+      left.textContent = L.punchLabel[p.type] || p.type;
+      const right = document.createElement('span');
+      right.textContent = new Date(p.time).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' });
+      row.append(left, right);
+      det.appendChild(row);
+    });
+  }
 }
 function goEnroll() {
   stopGps(); show('enroll');
@@ -1333,6 +1618,7 @@ async function doPunch(type) {
     applyProfile(r);
     renderHome();
     loadTimesheet();
+    loadMonth(S.cal.month || currentMonthKey());
 
     let msg = L.toastAt(L.punchLabel[type], fmtTime(r.time));
     if (type === 'BREAK_END' && breakStart) {
@@ -1389,6 +1675,8 @@ $('logout').onclick = logout;
 $('punchBtn').onclick = onMainButton;
 $('breakBtn').onclick = () => doPunch('BREAK_START');
 $('refreshTimesheetBtn').onclick = () => { loadTimesheet(); };
+$('calPrev').onclick = () => shiftMonth(-1);
+$('calNext').onclick = () => shiftMonth(1);
 $('testBtn').onclick = deviceCheck;
 $('themeBtn').onclick = toggleTheme;
 $('langBtn').onclick = toggleLanguage;
@@ -1397,6 +1685,13 @@ $('confirmPhotoBtn').onclick = () => { if (S.resolvePreview) S.resolvePreview('u
 $('retakeBtn').onclick = () => { if (S.resolvePreview) S.resolvePreview('retake'); };
 $('camCancel').onclick = () => { if (S.cancelCam) S.cancelCam(); };
 $('toastClose').onclick = () => { $('toast').hidden = true; };
+$('installBtn').onclick = doInstall;
+$('installHelpClose').onclick = () => { $('installHelp').hidden = true; };
+$('a2hs-install-btn').onclick = doInstall;
+$('a2hs-dismiss-btn').onclick = () => {
+  hideA2hsBanner();
+  try { localStorage.setItem(A2HS_KEY, Date.now().toString()); } catch (e) {}
+};
 
 window.addEventListener('load', () => {
   applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
@@ -1407,6 +1702,8 @@ window.addEventListener('load', () => {
     toast('Admin: set API_URL at the top of the script in index.html.', 'err');
   }
   loadModels().catch(e => toast(e.message, 'err'));
+  initA2hs();
+  registerServiceWorker();
 
   const s = loadSession();
   if (s) {
